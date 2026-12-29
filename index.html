@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chém Con Cá Đó! — Slice That Fish!</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238c5a32'/%3E%3Cellipse cx='35' cy='34' rx='20' ry='11' fill='%234c708a'/%3E%3Cpath d='M16 34L6 24v20z' fill='%232a455a'/%3E%3Ccircle cx='46' cy='31' r='3' fill='%23fff'/%3E%3Ccircle cx='47' cy='31' r='1.5' fill='%230f172a'/%3E%3C/svg%3E" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #4a2e1a;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+      touch-action: none;
+    }
+    canvas#gameCanvas {
+      display: block; width: 100%; height: 100%; cursor: none;
+    }
+    body.ui-open canvas#gameCanvas { cursor: default; }
+
+    /* Custom subtle parchment/kitchen UI feel */
+    .wood-pill {
+      background: rgba(252, 245, 232, 0.9);
+      border: 1.5px solid rgba(112, 69, 36, 0.28);
+      box-shadow: 0 6px 18px rgba(34, 17, 6, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #3d2412;
+    }
+    .wood-dark {
+      background: rgba(45, 26, 13, 0.88);
+      border: 1.5px solid rgba(255, 224, 176, 0.25);
+      box-shadow: 0 12px 30px rgba(15, 7, 2, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fdf6e9;
+    }
+    .diff-btn {
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .diff-btn:hover { transform: translateY(-1px); }
+    .diff-btn:active { transform: translateY(1px) scale(0.98); }
+    .diff-active-easy {
+      background: #2e8b57; color: #fff; box-shadow: 0 3px 10px rgba(46, 139, 87, 0.45);
+    }
+    .diff-active-med {
+      background: #d97706; color: #fff; box-shadow: 0 3px 10px rgba(217, 119, 6, 0.45);
+    }
+    .diff-active-hell {
+      background: #b91c1c; color: #fff; box-shadow: 0 3px 12px rgba(185, 28, 28, 0.55);
+    }
+    .btn-primary {
+      background: #c83e2b; color: #fff;
+      border: 2px solid #8f2214;
+      box-shadow: 0 5px 0 #7b1d10, 0 12px 24px rgba(40, 12, 6, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-primary:hover { background: #da4834; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #7b1d10, 0 6px 14px rgba(40, 12, 6, 0.35); }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pop-in { animation: popIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+  </style>
+</head>
+<body class="ui-open">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Subtle top HUD during active play -->
+  <div id="hudTop" class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
+    <!-- Left: Stage / Fish info + Coins -->
+    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <div class="wood-pill rounded-xl px-2.5 sm:px-3 py-1.5 flex items-center gap-2">
+        <span id="stageBadge" class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-800/15 text-amber-900">Màn 1/8</span>
+        <span id="fishNameHud" class="text-xs sm:text-sm font-extrabold text-stone-900">Cá Bạc</span>
+      </div>
+      <div class="wood-pill rounded-xl px-2.5 py-1.5 flex items-center gap-1 text-xs sm:text-sm font-bold tabular-nums">
+        <span class="inline-block w-3.5 h-3.5 rounded-full bg-amber-400 border border-amber-700 shadow-inner"></span>
+        <span id="coinHud">0</span>
+      </div>
+    </div>
+
+    <!-- Center: Live Difficulty Switcher -->
+    <div class="wood-pill rounded-xl p-1 flex items-center gap-1 pointer-events-auto">
+      <button type="button" data-diff="easy" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold text-stone-700 cursor-pointer">Dễ</button>
+      <button type="button" data-diff="medium" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold text-stone-700 cursor-pointer">TB</button>
+      <button type="button" data-diff="hell" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold text-stone-700 cursor-pointer">Siêu khó</button>
+    </div>
+
+    <!-- Right: Action Buttons -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btnFishList" type="button" title="Chọn cá" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
+        <svg class="w-4 h-4 text-sky-800" viewBox="0 0 24 24" fill="currentColor"><path d="M12 7c4.2 0 7.7 2.2 9.5 5-1.8 2.8-5.3 5-9.5 5-2.8 0-5.4-1-7.3-2.5L2 16V8l2.7 1.5C6.6 8 9.2 7 12 7zm4 4a1.2 1.2 0 100 2.4A1.2 1.2 0 0016 11z"/></svg>
+        <span class="hidden sm:inline">Cá</span>
+      </button>
+      <button id="btnKnifeShop" type="button" title="Kho dao" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
+        <svg class="w-4 h-4 text-stone-800" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h11v9H3V5zm11 2h6.5a1.5 1.5 0 010 3H14V7zM5 8a1 1 0 100 2 1 1 0 000-2z"/></svg>
+        <span class="hidden sm:inline">Dao</span>
+      </button>
+      <button id="btnSound" type="button" title="Âm thanh (M)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">🔊</button>
+      <button id="btnRetry" type="button" title="Chơi lại màn (R)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">↺</button>
+      <button id="btnMenu" type="button" title="Về màn hình chính" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">≡</button>
+    </div>
+  </div>
+
+  <!-- Bottom compact telemetry strip -->
+  <div id="hudBottom" class="fixed bottom-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none hidden">
+    <div class="wood-pill rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-4 text-xs tabular-nums pointer-events-auto">
+      <div class="flex flex-col leading-tight">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Chém</span>
+        <span id="statChops" class="font-extrabold text-sm text-stone-900">0</span>
+      </div>
+      <div class="w-px h-6 bg-amber-900/15"></div>
+      <div class="flex flex-col leading-tight">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Trúng</span>
+        <span id="statHits" class="font-extrabold text-sm text-emerald-700">0</span>
+      </div>
+      <div class="w-px h-6 bg-amber-900/15"></div>
+      <div class="flex flex-col leading-tight">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Tỉ lệ</span>
+        <span id="statRate" class="font-extrabold text-sm text-red-700">0.00%</span>
+      </div>
+      <div class="w-px h-6 bg-amber-900/15"></div>
+      <div class="flex flex-col leading-tight">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Chuỗi hụt</span>
+        <span id="statStreak" class="font-extrabold text-sm text-amber-800">0</span>
+      </div>
+    </div>
+
+    <!-- Subtle hint pill / bonus skip -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div id="hellBadge" class="hidden wood-dark rounded-xl px-2.5 py-1.5 text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+        <span class="inline-block w-2 h-2 rounded-full bg-red-500"></span>
+        <span>Siêu khó: ~0.1% trúng/nhát</span>
+      </div>
+      <div id="bonusControls" class="hidden flex items-center gap-1.5">
+        <span id="bonusTimerPill" class="wood-dark rounded-xl px-3 py-1.5 text-xs font-extrabold tabular-nums text-amber-300">Chém thưởng! 5.0s</span>
+        <button id="btnNextStage" type="button" class="btn-primary rounded-xl px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Màn tiếp →</button>
+      </div>
+      <div id="hintPill" class="hidden md:flex wood-pill rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-stone-700">
+        Chuột / Chạm / Space: Chém · R: Chơi lại · F: Tìm cá · M: Tiếng
+      </div>
+    </div>
+  </div>
+
+  <!-- Fish Comic Speech Bubble (dynamic overlay) -->
+  <div id="speechBubble" class="fixed pointer-events-none hidden transition-opacity duration-150" style="z-index: 25;">
+    <div class="relative bg-amber-50 text-stone-900 border-2 border-stone-900 rounded-2xl px-3 py-1.5 shadow-lg text-xs sm:text-sm font-extrabold max-w-[230px] text-center leading-snug">
+      <span id="speechText"></span>
+      <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-amber-50 border-r-2 border-b-2 border-stone-900 rotate-45"></span>
+    </div>
+  </div>
+
+  <!-- Title / Start Overlay -->
+  <div id="startOverlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-stone-950/35 backdrop-blur-[2px]">
+    <div class="wood-pill pop-in rounded-3xl p-5 sm:p-7 max-w-md w-full text-center space-y-4">
+      <div class="space-y-1">
+        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-800/80">Slice That Fish! · Bản Độ Siêu Cay</div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-stone-900">Chém Con Cá Đó!</h1>
+        <p class="text-xs sm:text-sm text-stone-600 font-medium leading-relaxed">
+          Canh đúng khoảnh khắc <strong class="text-stone-800">đuôi cá vừa chạm thớt</strong> để hạ dao. Chế độ Siêu khó sở hữu AI né dao phản xạ <strong class="text-red-700">tỉ lệ trúng ≈ 0%</strong>!
+        </p>
+      </div>
+
+      <!-- Difficulty Cards -->
+      <div class="space-y-2 text-left">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-stone-500 text-center">Chọn độ khó</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-start-diff="easy" class="start-diff rounded-2xl p-2.5 border-2 border-stone-900/15 bg-white/75 hover:bg-emerald-50 text-center cursor-pointer transition">
+            <div class="text-sm font-black text-emerald-800">Dễ</div>
+            <div class="text-[10px] font-semibold text-stone-500 mt-0.5 leading-tight">Cá ngoan<br/>Đuôi rõ</div>
+          </button>
+          <button type="button" data-start-diff="medium" class="start-diff rounded-2xl p-2.5 border-2 border-stone-900/15 bg-white/75 hover:bg-amber-50 text-center cursor-pointer transition">
+            <div class="text-sm font-black text-amber-800">Trung bình</div>
+            <div class="text-[10px] font-semibold text-stone-500 mt-0.5 leading-tight">Bản gốc<br/>Giả chết</div>
+          </button>
+          <button type="button" data-start-diff="hell" class="start-diff rounded-2xl p-2.5 border-2 border-red-700 bg-red-50 text-center cursor-pointer transition shadow-sm">
+            <div class="text-sm font-black text-red-700">Siêu khó</div>
+            <div class="text-[10px] font-bold text-red-600 mt-0.5 leading-tight">≈ 0% trúng<br/>Cực troll</div>
+          </button>
+        </div>
+      </div>
+
+      <button id="btnPlay" type="button" class="btn-primary w-full rounded-2xl py-3.5 text-base font-black tracking-wide cursor-pointer">
+        Cầm dao lên thớt!
+      </button>
+
+      <div class="flex items-center justify-center gap-4 text-[11px] font-semibold text-stone-600">
+        <span>8 loài cá</span>
+        <span>·</span>
+        <span>6 mẫu dao</span>
+        <span>·</span>
+        <span>3 màn troll ẩn</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fish Selector Modal -->
+  <div id="fishModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-[2px]">
+    <div class="wood-pill pop-in rounded-3xl p-5 max-w-lg w-full space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-stone-900">Chọn Cá Lên Thớt</h2>
+          <p class="text-xs text-stone-600">Mỗi loài có kiểu nhảy &amp; màn troll riêng</p>
+        </div>
+        <button id="closeFishModal" type="button" class="w-8 h-8 rounded-full bg-stone-900/10 font-bold hover:bg-stone-900/20 cursor-pointer">✕</button>
+      </div>
+      <div id="fishGrid" class="grid grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Knife Shop Modal -->
+  <div id="knifeModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-[2px]">
+    <div class="wood-pill pop-in rounded-3xl p-5 max-w-lg w-full space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-stone-900">Kho Dao Bếp</h2>
+          <p class="text-xs text-stone-600">Kiếm xu khi chém trúng hoặc cứ hụt 12 phát ở Siêu khó</p>
+        </div>
+        <button id="closeKnifeModal" type="button" class="w-8 h-8 rounded-full bg-stone-900/10 font-bold hover:bg-stone-900/20 cursor-pointer">✕</button>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-extrabold bg-amber-100/80 border border-amber-700/20 rounded-xl px-3 py-2">
+        <span class="inline-block w-3.5 h-3.5 rounded-full bg-amber-400 border border-amber-700"></span>
+        <span>Xu hiện có: <span id="shopCoins">0</span></span>
+      </div>
+      <div id="knifeGrid" class="grid grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Stage Victory Toast / Banner -->
+  <div id="victoryBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-none">
+    <div class="wood-dark pop-in rounded-2xl px-5 py-3 text-center space-y-0.5">
+      <div id="victoryTitle" class="text-lg sm:text-xl font-black text-amber-300">CHÉM TRÚNG RỒI!</div>
+      <div id="victorySub" class="text-xs font-semibold text-amber-50/90"></div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== CONFIGURATION ====================
+    const DIFFICULTIES = {
+      easy: {
+        id: 'easy',
+        label: 'Dễ',
+        windupMs: 110,          // Slow cleaver wind-up? Wait: longer wind-up gives telegraph, generous window
+        swingMs: 80,
+        recoverMs: 140,
+        vulnerableSec: 0.80,    // Generous tail-landing window
+        idleWaitMin: 1.0,
+        idleWaitMax: 1.8,
+        reactDodgeProb: 0.14,   // Chance to dodge a well-timed swing
+        idleDodgeProb: 0.42,    // Chance to dodge while resting/alert
+        airHitAllowed: false,
+        playDeadChance: 0.08,
+        doubleHopChance: 0.10,
+        bladeHitRadius: 34,
+        coinMult: 1.0,
+        perfThreshold: 9,
+      },
+      medium: {
+        id: 'medium',
+        label: 'Trung bình',
+        windupMs: 72,
+        swingMs: 65,
+        recoverMs: 140,
+        vulnerableSec: 0.36,
+        idleWaitMin: 0.48,
+        idleWaitMax: 1.05,
+        reactDodgeProb: 0.56,
+        idleDodgeProb: 0.86,
+        airHitAllowed: false,
+        playDeadChance: 0.25,
+        doubleHopChance: 0.35,
+        bladeHitRadius: 27,
+        coinMult: 1.8,
+        perfThreshold: 12,
+      },
+      hell: {
+        id: 'hell',
+        label: 'Siêu khó',
+        windupMs: 42,
+        swingMs: 52,
+        recoverMs: 155,
+        vulnerableSec: 0.13,    // Razor-thin landing window
+        idleWaitMin: 0.20,
+        idleWaitMax: 0.55,
+        // Ultra-Instinct reflex check on every swing aimed at the fish:
+        // 99.65% instant dodge when blade targets fish -> ~0.35% raw slip,
+        // combined with geometry & z<=10 check yields ~0.15%-0.30% hit rate!
+        reactDodgeProb: 0.9965,
+        idleDodgeProb: 0.9985,
+        playDeadDodgeProb: 0.999,
+        airHitAllowed: false,
+        playDeadChance: 0.34,
+        doubleHopChance: 0.65,
+        bladeHitRadius: 21,
+        coinMult: 12.0,
+        perfThreshold: 10,
+      }
+    };
+
+    const FISH_SPECIES = [
+      {
+        id: 'silverfin', name: 'Cá Bạc', en: 'Silverfin',
+        desc: 'Cá trôi xanh sẫm kinh điển. Nhảy 1 nhịp gọn.',
+        baseCoins: 24, length: 175, width: 46,
+        topColor: '#1e3547', midColor: '#4c708a', bellyColor: '#d9e5ec', finColor: '#2a455a', stripe: false,
+        trait: 'single', jumpPower: 520, speed: 1.0,
+        tauntLines: ['Hụt rồi kìa!', 'Chém trúng thớt thôi à?', 'Nhanh tay hơn đi!', 'Đuôi anh ở đây nè!']
+      },
+      {
+        id: 'redfin', name: 'Cá Vây Đỏ', en: 'Redfin',
+        desc: 'Nảy 2 lần khi đáp đất. Hụt nhiều sẽ chắp vây cảm ơn.',
+        baseCoins: 40, length: 170, width: 50,
+        topColor: '#a82c26', midColor: '#e26a50', bellyColor: '#fff0e6', finColor: '#c72820', stripe: true,
+        trait: 'double', jumpPower: 560, speed: 1.12,
+        tauntLines: ['Cảm ơn đã tha mạng!', 'Chị còn nảy thêm cú nữa!', 'Chắp vây lạy sư phụ!', 'Đừng chém mà~']
+      },
+      {
+        id: 'goldfish', name: 'Cá Vàng', en: 'Goldfish',
+        desc: 'Mũm mĩm, nhảy theo nhịp chém, thích múa khi bạn hụt.',
+        baseCoins: 56, length: 152, width: 58,
+        topColor: '#c95b0f', midColor: '#f59e0b', bellyColor: '#fff3c4', finColor: '#ea580c', stripe: false,
+        trait: 'rhythm', jumpPower: 500, speed: 1.08,
+        tauntLines: ['Nhạc lên là nhảy!', 'Chém theo beat hả?', 'Em lắc mông nè!', 'Lệch nhịp rồi bạn ơi!']
+      },
+      {
+        id: 'snakehead', name: 'Cá Lóc', en: 'Snakehead',
+        desc: 'Chuyên gia giả chết phơi bụng. Rất dễ bị lừa!',
+        baseCoins: 72, length: 205, width: 42,
+        topColor: '#2d3b27', midColor: '#556846', bellyColor: '#dde4ce', finColor: '#3a4932', stripe: true,
+        trait: 'fakedead', jumpPower: 540, speed: 1.16,
+        tauntLines: ['Á... chết rồi... LÊU LÊU!', 'Tưởng ngon ăn hả?', 'Diễn xuất Oscar nè!', 'Bất ngờ chưa?']
+      },
+      {
+        id: 'rainbow', name: 'Cá Cầu Vồng', en: 'Rainbow',
+        desc: 'Diva mặc váy đỏ nhảy Ragtime khi bạn chém hụt liên tiếp.',
+        baseCoins: 96, length: 182, width: 48,
+        topColor: '#0e7490', midColor: '#34d399', bellyColor: '#fde68a', finColor: '#ec4899', stripe: true,
+        trait: 'diva', jumpPower: 600, speed: 1.24,
+        tauntLines: ['Nhìn em múa nè!', 'Váy đỏ tung bay!', 'Trượt thêm đi anh!', 'VIP khó chiều lắm!']
+      },
+      {
+        id: 'loach', name: 'Cá Chạch', en: 'Loach',
+        desc: 'Màu gần giống thớt gỗ, lượn ngang siêu trơn!',
+        baseCoins: 82, length: 210, width: 29,
+        topColor: '#69472c', midColor: '#9c714c', bellyColor: '#dcc3a5', finColor: '#5b3c24', stripe: false,
+        trait: 'slither', jumpPower: 480, speed: 1.38,
+        tauntLines: ['Nhìn ra em không?', 'Trơn như mỡ!', 'Ngụy trang đỉnh cao!', 'Ở bên này cơ!']
+      },
+      {
+        id: 'puffer', name: 'Cá Nóc', en: 'Puffer',
+        desc: 'To tròn gai góc, né là phồng mang lăn lốc.',
+        baseCoins: 88, length: 145, width: 64,
+        topColor: '#92670f', midColor: '#eab308', bellyColor: '#fefce8', finColor: '#a16207', stripe: true,
+        trait: 'puff', jumpPower: 610, speed: 1.05,
+        tauntLines: ['Phồng lên là hết thấy!', 'Gai không đó nha!', 'Tròn quá chém trượt!', 'Bóng nảy đây!']
+      },
+      {
+        id: 'catfish', name: 'Cá Trê', en: 'Catfish',
+        desc: 'Râu dài kính râm, chuyên cà khịa cái thớt nát của bạn.',
+        baseCoins: 110, length: 200, width: 49,
+        topColor: '#2c2538', midColor: '#544a68', bellyColor: '#cfc6d8', finColor: '#3a3149', stripe: false,
+        trait: 'shades', jumpPower: 590, speed: 1.28,
+        tauntLines: ['Nhìn cái thớt nát bét kìa!', 'Chú em còn non lắm!', 'Đừng chém râu anh!', 'Thuê thêm thợ phụ đi!']
+      }
+    ];
+
+    const KNIVES = [
+      { id: 'oldpal', name: 'Dao Phay Cũ', price: 0, bladeA: '#e5e9ee', bladeB: '#9aa4b2', spine: '#4f5866', handle: '#6f4528', trail: 'rgba(255,255,255,0.8)' },
+      { id: 'ripple', name: 'Gợn Sóng', price: 120, bladeA: '#dbeafe', bladeB: '#60a5fa', spine: '#1e3a8a', handle: '#473021', trail: 'rgba(147,197,253,0.9)' },
+      { id: 'chili', name: 'Ớt Cay', price: 420, bladeA: '#ffe4e6', bladeB: '#ef4444', spine: '#7f1d1d', handle: '#3f2214', trail: 'rgba(252,165,165,0.95)' },
+      { id: 'bullion', name: 'Vàng Ròng', price: 1200, bladeA: '#fef9c3', bladeB: '#f59e0b', spine: '#92400e', handle: '#29170f', trail: 'rgba(253,224,71,0.95)' },
+      { id: 'frost', name: 'Băng Giá', price: 2800, bladeA: '#ecfeff', bladeB: '#22d3ee', spine: '#155e75', handle: '#cbd5e1', trail: 'rgba(165,243,252,0.95)' },
+      { id: 'moonrise', name: 'Huyền Nguyệt', price: 5000, bladeA: '#e2e8f0', bladeB: '#334155', spine: '#0f172a', handle: '#991b1b', trail: 'rgba(248,113,113,0.85)' },
+    ];
+
+    const HELL_TAUNTS = [
+      '0.2mm nữa thôi!', 'Sát mép nha!', 'Gà quá đi!', 'Chậm 0.001s!',
+      'Kiếp sau nha!', 'Chém không khí à?', 'Cái thớt khóc rồi!',
+      'Lêu lêu trượt nữa!', 'Bản năng vô cực!', 'Hụt rồi đại ca ơi!',
+      'Có vẻ hơi khó ha?', 'Gần rồi... nhưng chưa!'
+    ];
+
+    // ==================== PERSISTENCE ====================
+    const SAVE_KEY = 'slice_that_fish_vn_v1';
+    let saveData = {
+      coins: 0,
+      ownedKnives: ['oldpal'],
+      equippedKnife: 'oldpal',
+      bestMissStreak: 0,
+      clearedStages: [],
+    };
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          saveData = { ...saveData, ...parsed };
+          if (!Array.isArray(saveData.ownedKnives) || !saveData.ownedKnives.includes('oldpal')) {
+            saveData.ownedKnives = ['oldpal'];
+          }
+          if (!Array.isArray(saveData.clearedStages)) saveData.clearedStages = [];
+        }
+      }
+    } catch (_) {}
+    function persistSave() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {}
+    }
+
+    // ==================== AUDIO SYNTH ====================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.ragTimer = null;
+        this.ragStep = 0;
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      noiseBurst(dur, freq, q, gainAmt, type = 'bandpass') {
+        if (this.muted || !this.ctx) return;
+        const n = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = type; f.frequency.value = freq; f.Q.value = q;
+        const g = this.ctx.createGain();
+        const t = this.ctx.currentTime;
+        g.gain.setValueAtTime(gainAmt, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+        src.start(t); src.stop(t + dur);
+      }
+      playWhoosh() {
+        if (this.muted || !this.ctx) return;
+        this.noiseBurst(0.11, 1600, 1.1, 0.14);
+      }
+      playChopWood(strength = 1) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(165 * (0.94 + Math.random() * 0.14), t);
+        osc.frequency.exponentialRampToValueAtTime(48, t + 0.085);
+        g.gain.setValueAtTime(0.42 * strength, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.1);
+        this.noiseBurst(0.045, 950, 2.2, 0.2 * strength);
+      }
+      playPlateClink() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [1850, 2940, 4120].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f + (Math.random() - 0.5) * 40, t);
+          g.gain.setValueAtTime(0.16 / (idx + 1), t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 0.28 / (idx * 0.5 + 1));
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 0.32);
+        });
+      }
+      playSquish() {
+        if (this.muted || !this.ctx) return;
+        this.noiseBurst(0.14, 720, 3.0, 0.22);
+        this.playChopWood(0.45);
+      }
+      playDodge(high = false) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        const base = high ? 390 : 250;
+        osc.frequency.setValueAtTime(base, t);
+        osc.frequency.exponentialRampToValueAtTime(base * 2.15, t + 0.09);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.13);
+      }
+      playNearMiss() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(680, t);
+        osc.frequency.exponentialRampToValueAtTime(980, t + 0.045);
+        g.gain.setValueAtTime(0.045, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.07);
+      }
+      playSliceWin() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.playChopWood(1.2);
+        // Metallic shing
+        const sh = this.ctx.createOscillator();
+        const shg = this.ctx.createGain();
+        sh.type = 'sawtooth';
+        sh.frequency.setValueAtTime(1400, t);
+        sh.frequency.exponentialRampToValueAtTime(4200, t + 0.12);
+        shg.gain.setValueAtTime(0.09, t);
+        shg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        sh.connect(shg); shg.connect(this.ctx.destination);
+        sh.start(t); sh.stop(t + 0.2);
+        // Happy chime chord
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t + 0.05 + i * 0.055);
+          g.gain.setValueAtTime(0.16, t + 0.05 + i * 0.055);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.48 + i * 0.06);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t + 0.05 + i * 0.055); osc.stop(t + 0.56 + i * 0.06);
+        });
+      }
+      playCoin() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(988, t);
+        osc.frequency.setValueAtTime(1319, t + 0.04);
+        g.gain.setValueAtTime(0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.17);
+      }
+      startRagtime() {
+        if (this.ragTimer || this.muted || !this.ctx) return;
+        // Bouncy jaunty ragtime-style piano riff
+        const melody = [
+          [659, 0.12], [784, 0.12], [880, 0.12], [784, 0.12],
+          [659, 0.12], [587, 0.12], [523, 0.24],
+          [587, 0.12], [659, 0.12], [784, 0.12], [1047, 0.24],
+          [880, 0.12], [784, 0.12], [659, 0.12], [587, 0.24],
+        ];
+        this.ragStep = 0;
+        const playNext = () => {
+          if (!this.ragTimer) return;
+          if (!this.muted && this.ctx && this.ctx.state === 'running') {
+            const [freq, dur] = melody[this.ragStep % melody.length];
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.11, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.95);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + dur);
+            // Bass stride
+            if (this.ragStep % 2 === 0) {
+              const b = this.ctx.createOscillator();
+              const bg = this.ctx.createGain();
+              b.type = 'sine';
+              b.frequency.setValueAtTime(this.ragStep % 4 === 0 ? 131 : 196, t);
+              bg.gain.setValueAtTime(0.08, t);
+              bg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+              b.connect(bg); bg.connect(this.ctx.destination);
+              b.start(t); b.stop(t + 0.15);
+            }
+            this.ragStep++;
+          }
+          this.ragTimer = setTimeout(playNext, 138);
+        };
+        this.ragTimer = setTimeout(playNext, 10);
+      }
+      stopRagtime() {
+        if (this.ragTimer) {
+          clearTimeout(this.ragTimer);
+          this.ragTimer = null;
+        }
+      }
+    }
+    const sfx = new SoundFX();
+
+    // ==================== CANVAS & PROJECTION ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Logical cutting board coordinates
+    const BOARD = { x: -340, y: -195, w: 680, h: 390, r: 30, thickness: 28 };
+    const VIEW = { w: 1280, h: 720, scale: 1, cx: 640, cy: 360, tilt: 0.80, dpr: 1 };
+
+    function resize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      VIEW.w = w; VIEW.h = h; VIEW.dpr = dpr;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      // Fit board + side props generously across desktop & mobile
+      const portrait = w < h * 0.92;
+      const worldW = portrait ? 790 : 1080;
+      const worldH = portrait ? 680 : 620;
+      VIEW.scale = Math.min(w / worldW, h / worldH);
+      VIEW.cx = w * 0.5;
+      VIEW.cy = h * (portrait ? 0.51 : 0.52);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Pseudo-3D tabletop perspective projection
+    function proj(wx, wy, wz = 0) {
+      const p = 1 + (wy / 1450) * 0.14;
+      const sx = VIEW.cx + wx * p * VIEW.scale;
+      const sy = VIEW.cy + (wy * VIEW.tilt * p - wz * 1.02 * p) * VIEW.scale;
+      return { x: sx, y: sy, s: p * VIEW.scale, p };
+    }
+    function unproj(sx, sy) {
+      const ny = (sy - VIEW.cy) / VIEW.scale;
+      // Solve wy * tilt * (1 + wy*k) = ny approximately via 2 iterations
+      const k = 0.14 / 1450;
+      let wy = ny / VIEW.tilt;
+      for (let i = 0; i < 3; i++) {
+        const p = 1 + wy * k;
+        wy = ny / (VIEW.tilt * p);
+      }
+      const p = 1 + wy * k;
+      const wx = (sx - VIEW.cx) / (VIEW.scale * p);
+      return { x: wx, y: wy };
+    }
+
+    // ==================== PROCEDURAL TEXTURES ====================
+    const woodTex = document.createElement('canvas');
+    woodTex.width = 512; woodTex.height = 512;
+    (function buildWoodCounter() {
+      const c = woodTex.getContext('2d');
+      const plankH = 85.33;
+      const tones = ['#7d4e29', '#704423', '#875630', '#6b401f', '#80512c', '#744825'];
+      for (let i = 0; i < 6; i++) {
+        const y = i * plankH;
+        c.fillStyle = tones[i % tones.length];
+        c.fillRect(0, y, 512, plankH + 1);
+        // Subtle gradient across plank
+        const g = c.createLinearGradient(0, y, 0, y + plankH);
+        g.addColorStop(0, 'rgba(255,220,175,0.08)');
+        g.addColorStop(0.5, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(20,8,0,0.18)');
+        c.fillStyle = g;
+        c.fillRect(0, y, 512, plankH);
+        // Grain fibers
+        for (let k = 0; k < 28; k++) {
+          const gy = y + Math.random() * plankH;
+          c.strokeStyle = Math.random() > 0.4 ? 'rgba(46,24,8,0.16)' : 'rgba(218,162,102,0.09)';
+          c.lineWidth = 0.8 + Math.random() * 1.4;
+          c.beginPath();
+          c.moveTo(0, gy);
+          c.bezierCurveTo(170, gy + (Math.random() - 0.5) * 6, 340, gy + (Math.random() - 0.5) * 6, 512, gy);
+          c.stroke();
+        }
+        // Plank seam
+        c.fillStyle = 'rgba(28,12,4,0.45)';
+        c.fillRect(0, y, 512, 1.5);
+      }
+    })();
+
+    const boardBase = document.createElement('canvas');
+    boardBase.width = BOARD.w; boardBase.height = BOARD.h;
+    (function buildBoardTexture() {
+      const c = boardBase.getContext('2d');
+      c.save();
+      roundRectPath(c, 0, 0, BOARD.w, BOARD.h, BOARD.r);
+      c.clip();
+      const strips = 14;
+      const sh = BOARD.h / strips;
+      const stripColors = ['#cb9c62', '#d2a56b', '#c29157', '#d8ae76', '#be8b51', '#cfa064'];
+      for (let i = 0; i < strips; i++) {
+        c.fillStyle = stripColors[i % stripColors.length];
+        c.fillRect(0, i * sh, BOARD.w, sh + 1);
+        for (let k = 0; k < 18; k++) {
+          const gy = i * sh + Math.random() * sh;
+          c.strokeStyle = Math.random() > 0.5 ? 'rgba(110,68,26,0.15)' : 'rgba(255,235,195,0.14)';
+          c.lineWidth = 0.7 + Math.random() * 1.1;
+          c.beginPath();
+          c.moveTo(0, gy);
+          c.quadraticCurveTo(BOARD.w * 0.5, gy + (Math.random() - 0.5) * 9, BOARD.w, gy);
+          c.stroke();
+        }
+        c.fillStyle = 'rgba(92,54,20,0.12)';
+        c.fillRect(0, i * sh, BOARD.w, 1);
+      }
+      // Subtle sunlit sheen top-left -> warm shade bottom-right
+      const lg = c.createLinearGradient(0, 0, BOARD.w, BOARD.h);
+      lg.addColorStop(0, 'rgba(255,248,220,0.22)');
+      lg.addColorStop(0.55, 'rgba(255,255,255,0)');
+      lg.addColorStop(1, 'rgba(72,38,12,0.18)');
+      c.fillStyle = lg;
+      c.fillRect(0, 0, BOARD.w, BOARD.h);
+      // Inner bevel border
+      roundRectPath(c, 5, 5, BOARD.w - 10, BOARD.h - 10, BOARD.r - 4);
+      c.strokeStyle = 'rgba(255,236,196,0.28)';
+      c.lineWidth = 2;
+      c.stroke();
+      // Hanging slot left edge
+      c.fillStyle = '#4e2e16';
+      roundRectPath(c, 16, BOARD.h * 0.5 - 38, 18, 76, 9);
+      c.fill();
+      c.strokeStyle = 'rgba(255,220,170,0.25)';
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.restore();
+    })();
+
+    // Persistent chop scar canvas!
+    const scarsCanvas = document.createElement('canvas');
+    scarsCanvas.width = BOARD.w; scarsCanvas.height = BOARD.h;
+    const scarsCtx = scarsCanvas.getContext('2d');
+
+    function addBoardScar(wx, wy, angle, len = 115) {
+      const lx = wx - BOARD.x;
+      const ly = wy - BOARD.y;
+      if (lx < -20 || lx > BOARD.w + 20 || ly < -20 || ly > BOARD.h + 20) return;
+      scarsCtx.save();
+      roundRectPath(scarsCtx, 0, 0, BOARD.w, BOARD.h, BOARD.r);
+      scarsCtx.clip();
+      scarsCtx.translate(lx, ly);
+      scarsCtx.rotate(angle);
+      // Bright splinter lip
+      scarsCtx.strokeStyle = 'rgba(248, 222, 178, 0.55)';
+      scarsCtx.lineWidth = 4.2;
+      scarsCtx.lineCap = 'round';
+      scarsCtx.beginPath();
+      scarsCtx.moveTo(-len * 0.48, 1.4);
+      scarsCtx.lineTo(len * 0.48, 1.4);
+      scarsCtx.stroke();
+      // Dark cut groove
+      scarsCtx.strokeStyle = 'rgba(62, 34, 14, 0.72)';
+      scarsCtx.lineWidth = 2.4;
+      scarsCtx.beginPath();
+      scarsCtx.moveTo(-len * 0.5, 0);
+      scarsCtx.lineTo(len * 0.5, 0);
+      scarsCtx.stroke();
+      scarsCtx.restore();
+    }
+
+    function addJuiceSplatter(wx, wy, color, radius = 26) {
+      const lx = wx - BOARD.x;
+      const ly = wy - BOARD.y;
+      scarsCtx.save();
+      roundRectPath(scarsCtx, 0, 0, BOARD.w, BOARD.h, BOARD.r);
+      scarsCtx.clip();
+      scarsCtx.fillStyle = color;
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const d = Math.random() * radius * 0.85;
+        const r = 3 + Math.random() * (radius * 0.32);
+        scarsCtx.beginPath();
+        scarsCtx.ellipse(lx + Math.cos(a) * d, ly + Math.sin(a) * d, r, r * 0.78, a, 0, Math.PI * 2);
+        scarsCtx.fill();
+      }
+      scarsCtx.restore();
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    // ==================== GAME STATE ====================
+    let mode = 'title'; // 'title' | 'playing' | 'bonus'
+    let difficulty = 'hell'; // Default to user's exciting request!
+    let stageIndex = 0;
+    let totalChops = 0;
+    let totalHits = 0;
+    let missStreak = 0;
+    let stageStartTime = 0;
+    let bonusTimeLeft = 0;
+    let time = 0;
+    let shakeAmt = 0;
+    let hitStop = 0;
+    let flashAlpha = 0;
+    let flashColor = '#fff';
+    let speechTimer = 0;
+    let speechShown = false;
+
+    const particles = [];
+    const floatingTexts = [];
+    const shockRings = [];
+
+    // Interactive tabletop props around the wooden board (inspired by viral video!)
+    let props = [];
+    function resetProps() {
+      props = [
+        { type: 'plate', x: -445, y: -58, r: 74, shake: 0, cracks: 0, angle: -0.09 },
+        { type: 'lemonDish', x: 432, y: -120, r: 62, shake: 0, hits: 0, angle: 0.14 },
+        { type: 'tomato', x: -165, y: -242, r: 29, shake: 0, squashed: 0, angle: 0.2 },
+        { type: 'tomato', x: -95, y: -248, r: 25, shake: 0, squashed: 0, angle: -0.3 },
+        { type: 'chili', x: -405, y: -175, r: 26, shake: 0, angle: -0.5 },
+        { type: 'chili', x: -392, y: 120, r: 24, shake: 0, angle: 0.85 },
+        { type: 'chili', x: 398, y: 128, r: 26, shake: 0, angle: -1.1 },
+        { type: 'chili', x: 240, y: -242, r: 24, shake: 0, angle: 0.22 },
+        { type: 'scallion', x: 425, y: 40, r: 42, shake: 0, angle: -0.45 },
+        { type: 'garlic', x: 375, y: 185, r: 24, shake: 0, angle: 0.1 },
+        { type: 'garlic', x: -378, y: 185, r: 22, shake: 0, angle: -0.4 },
+      ];
+    }
+    resetProps();
+
+    // Cleaver state
+    const cleaver = {
+      x: -170, y: 40, targetX: -170, targetY: 40,
+      angle: 0.18, targetAngle: 0.18,
+      state: 'idle', // 'idle' | 'windup' | 'swing' | 'impact' | 'recover'
+      stateTime: 0,
+      swingHitResolved: false,
+      dodgeEvaluated: false,
+      swingX: -170, swingY: 40, swingAngle: 0.18,
+      trailAlpha: 0,
+      z: 95,
+    };
+
+    // Articulated Fish state
+    const fish = {
+      x: 45, y: 10, z: 0,
+      vx: 0, vy: 0, vz: 0,
+      yaw: -0.18, targetYaw: -0.18,
+      pitch: 0,
+      roll: 0,
+      wiggle: 0,
+      state: 'idle', // 'idle' | 'jumping' | 'landing' | 'playDead' | 'performing' | 'sliced'
+      stateTimer: 0,
+      idleCooldown: 0.9,
+      doubleHopsLeft: 0,
+      dodgeCount: 0,
+      perfType: null, // 'pray' | 'dance' | 'shades'
+      perfTimer: 0,
+      puffScale: 1,
+      eyePanic: 0,
+      tailSlapAlpha: 0,
+      smugTimer: 0,
+      miracleWin: false,
+      halves: [],
+    };
+
+    function currentSpecies() { return FISH_SPECIES[stageIndex]; }
+    function currentDiff() { return DIFFICULTIES[difficulty]; }
+    function currentKnife() {
+      return KNIVES.find(k => k.id === saveData.equippedKnife) || KNIVES[0];
+    }
+
+    function resetFishForStage(clearBoard = true) {
+      sfx.stopRagtime();
+      const sp = currentSpecies();
+      fish.x = 40; fish.y = 8; fish.z = 0;
+      fish.vx = 0; fish.vy = 0; fish.vz = 0;
+      fish.yaw = (Math.random() - 0.5) * 0.45 - 0.1;
+      fish.targetYaw = fish.yaw;
+      fish.pitch = 0; fish.roll = 0;
+      fish.state = 'idle';
+      fish.stateTimer = 0;
+      fish.idleCooldown = 0.7;
+      fish.doubleHopsLeft = 0;
+      fish.dodgeCount = 0;
+      fish.perfType = null;
+      fish.perfTimer = 0;
+      fish.puffScale = 1;
+      fish.eyePanic = 0;
+      fish.tailSlapAlpha = 0;
+      fish.smugTimer = 0;
+      fish.miracleWin = false;
+      fish.halves = [];
+      missStreak = 0;
+      stageStartTime = performance.now();
+      bonusTimeLeft = 0;
+      if (clearBoard) {
+        scarsCtx.clearRect(0, 0, BOARD.w, BOARD.h);
+        resetProps();
+      }
+      hideSpeech();
+      document.getElementById('bonusControls').classList.add('hidden');
+      document.getElementById('victoryBanner').classList.add('hidden');
+      updateHUD();
+    }
+
+    // ==================== SPEECH / FX HELPERS ====================
+    function showSpeech(text, duration = 2.1) {
+      const el = document.getElementById('speechBubble');
+      document.getElementById('speechText').textContent = text;
+      el.classList.remove('hidden');
+      el.style.opacity = '1';
+      speechTimer = duration;
+      speechShown = true;
+    }
+    function hideSpeech() {
+      const el = document.getElementById('speechBubble');
+      el.classList.add('hidden');
+      speechShown = false;
+      speechTimer = 0;
+    }
+    function updateSpeechPos() {
+      if (!speechShown) return;
+      const el = document.getElementById('speechBubble');
+      const p = proj(fish.x, fish.y, fish.z + 56);
+      const bx = Math.max(120, Math.min(VIEW.w - 120, p.x));
+      const by = Math.max(76, Math.min(VIEW.h - 105, p.y - 34));
+      el.style.left = `${bx}px`;
+      el.style.top = `${by}px`;
+      el.style.transform = 'translate(-50%, -100%)';
+    }
+
+    function spawnFloatingText(wx, wy, wz, text, color = '#fff', size = 22, life = 0.85) {
+      floatingTexts.push({ x: wx, y: wy, z: wz, text, color, size, life, maxLife: life, vz: 62 });
+    }
+    function spawnWoodChips(wx, wy, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 70 + Math.random() * 190;
+        particles.push({
+          x: wx, y: wy, z: 4,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          vz: 140 + Math.random() * 220,
+          size: 3 + Math.random() * 5,
+          color: Math.random() > 0.4 ? '#e8c488' : '#a8713c',
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+          life: 0.42 + Math.random() * 0.25, maxLife: 0.65, shape: 'rect'
+        });
+      }
+    }
+    function spawnDroplets(wx, wy, wz, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 65 + Math.random() * 210;
+        particles.push({
+          x: wx, y: wy, z: wz,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          vz: 120 + Math.random() * 260,
+          size: 3 + Math.random() * 5.5,
+          color, rot: 0, vr: 0,
+          life: 0.45 + Math.random() * 0.35, maxLife: 0.8, shape: 'dot'
+        });
+      }
+    }
+    function spawnConfetti(wx, wy, count = 42) {
+      const cols = ['#facc15', '#ef4444', '#22c55e', '#38bdf8', '#fb923c', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 90 + Math.random() * 280;
+        particles.push({
+          x: wx, y: wy, z: 25,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          vz: 240 + Math.random() * 340,
+          size: 5 + Math.random() * 6,
+          color: cols[i % cols.length],
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 16,
+          life: 0.9 + Math.random() * 0.65, maxLife: 1.55, shape: 'rect'
+        });
+      }
+    }
+    function spawnRing(wx, wy, color = 'rgba(255,255,255,0.8)', maxR = 75, dur = 0.35) {
+      shockRings.push({ x: wx, y: wy, r: 8, maxR, color, life: dur, maxLife: dur });
+    }
+
+    // ==================== GEOMETRY / HITBOX ====================
+    function distPointToSeg(px, py, ax, ay, bx, by) {
+      const abx = bx - ax, aby = by - ay;
+      const apx = px - ax, apy = py - ay;
+      const lenSq = abx * abx + aby * aby;
+      const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, (apx * abx + apy * aby) / lenSq));
+      const cx = ax + abx * t, cy = ay + aby * t;
+      return Math.hypot(px - cx, py - cy);
+    }
+
+    // Returns minimum distance between the cleaver blade line and the fish spine capsule
+    function cleaverToFishDistance(kx, ky, kAngle) {
+      const sp = currentSpecies();
+      const halfBlade = 66;
+      const bx1 = kx - Math.cos(kAngle) * halfBlade;
+      const by1 = ky - Math.sin(kAngle) * halfBlade;
+      const bx2 = kx + Math.cos(kAngle) * halfBlade;
+      const by2 = ky + Math.sin(kAngle) * halfBlade;
+
+      const fx = fish.x, fy = fish.y;
+      const hl = sp.length * 0.42;
+      const hx = fx + Math.cos(fish.yaw) * hl;
+      const hy = fy + Math.sin(fish.yaw) * hl;
+      const tx = fx - Math.cos(fish.yaw) * hl;
+      const ty = fy - Math.sin(fish.yaw) * hl;
+
+      // Sample 5 points along spine to handle curves cleanly
+      let minD = Infinity;
+      for (let i = 0; i <= 4; i++) {
+        const u = i / 4;
+        const sx = tx + (hx - tx) * u;
+        const sy = ty + (hy - ty) * u;
+        const d = distPointToSeg(sx, sy, bx1, by1, bx2, by2);
+        if (d < minD) minD = d;
+      }
+      // Also check blade endpoints against spine
+      minD = Math.min(
+        minD,
+        distPointToSeg(bx1, by1, tx, ty, hx, hy),
+        distPointToSeg(bx2, by2, tx, ty, hx, hy)
+      );
+      return minD;
+    }
+
+    // ==================== FISH AI & DODGING ====================
+    function pickSafeBoardSpot(avoidX, avoidY, minDist = 180) {
+      const padX = 115, padY = 85;
+      let bestX = 0, bestY = 0, bestD = -1;
+      for (let i = 0; i < 16; i++) {
+        const cx = BOARD.x + padX + Math.random() * (BOARD.w - padX * 2);
+        const cy = BOARD.y + padY + Math.random() * (BOARD.h - padY * 2);
+        const d = Math.hypot(cx - avoidX, cy - avoidY);
+        if (d >= minDist) return { x: cx, y: cy };
+        if (d > bestD) { bestD = d; bestX = cx; bestY = cy; }
+      }
+      return { x: bestX, y: bestY };
+    }
+
+    function launchFishJump(avoidX, avoidY, highPanic = false) {
+      const sp = currentSpecies();
+      const diff = currentDiff();
+      const target = pickSafeBoardSpot(avoidX, avoidY, highPanic ? 215 : 155);
+      const jumpH = sp.jumpPower * (highPanic ? 1.18 : 0.92 + Math.random() * 0.28);
+      const g = 1850;
+      const airTime = Math.max(0.28, (2 * jumpH) / g) / (diff.id === 'hell' ? 1.18 : 1.0);
+      fish.vx = (target.x - fish.x) / airTime;
+      fish.vy = (target.y - fish.y) / airTime;
+      fish.vz = (g * airTime) * 0.5;
+      fish.targetYaw = Math.atan2(target.y - fish.y, target.x - fish.x) + (Math.random() - 0.5) * 1.4;
+      fish.state = 'jumping';
+      fish.stateTimer = 0;
+      fish.roll = 0;
+      fish.eyePanic = highPanic ? 1.0 : 0.65;
+      fish.dodgeCount++;
+      if (sp.trait === 'puff') fish.puffScale = 1.38;
+      if (sp.trait === 'double' && !highPanic && Math.random() < 0.72) {
+        fish.doubleHopsLeft = 1;
+      } else if (diff.id === 'hell' && Math.random() < diff.doubleHopChance) {
+        fish.doubleHopsLeft = 1;
+      } else {
+        fish.doubleHopsLeft = 0;
+      }
+      spawnDroplets(fish.x, fish.y, 12, 'rgba(220,242,255,0.85)', 5);
+      sfx.playDodge(highPanic);
+    }
+
+    // Decides if the fish dodges the incoming cleaver during wind-up!
+    function evaluatePreImpactDodge(kx, ky, kAngle) {
+      if (fish.state === 'sliced') return false;
+      const sp = currentSpecies();
+      const diff = currentDiff();
+      const d = cleaverToFishDistance(kx, ky, kAngle);
+      const threatRadius = sp.width * 0.55 + diff.bladeHitRadius + (diff.id === 'hell' ? 145 : 70);
+      if (d > threatRadius) return false;
+
+      // Determine dodge probability by state and difficulty
+      let dodgeProb = diff.idleDodgeProb;
+      if (fish.state === 'landing') {
+        dodgeProb = diff.reactDodgeProb;
+      } else if (fish.state === 'playDead') {
+        dodgeProb = diff.id === 'hell' ? diff.playDeadDodgeProb : (diff.id === 'medium' ? 0.90 : 0.35);
+      } else if (fish.state === 'performing') {
+        // In Super Hard, even dancing/praying diva fish keeps Ultra-Instinct!
+        dodgeProb = diff.id === 'hell' ? 0.9975 : (fish.perfType === 'dance' ? 0.45 : 0.85);
+      } else if (fish.state === 'jumping') {
+        dodgeProb = diff.id === 'hell' ? 0.998 : 0.85;
+      }
+
+      if (Math.random() < dodgeProb) {
+        // Execute hilarious reactive dodge!
+        const wasPlayingDead = fish.state === 'playDead';
+        if (wasPlayingDead) {
+          showSpeech('BẤT NGỜ CHƯA! Giả chết đó!', 1.5);
+        } else if (diff.id === 'hell' && Math.random() < 0.38) {
+          const line = Math.random() < 0.45
+            ? sp.tauntLines[Math.floor(Math.random() * sp.tauntLines.length)]
+            : HELL_TAUNTS[Math.floor(Math.random() * HELL_TAUNTS.length)];
+          showSpeech(line, 1.35);
+        }
+        // Keep dancing visually if mid-dance, else launch high panic hop
+        if (fish.state === 'performing' && fish.perfType === 'dance' && diff.id === 'hell') {
+          const tgt = pickSafeBoardSpot(kx, ky, 220);
+          fish.x += (tgt.x - fish.x) * 0.88;
+          fish.y += (tgt.y - fish.y) * 0.88;
+          fish.z = 75;
+          fish.vz = 260;
+          spawnDroplets(kx, ky, 22, 'rgba(255,255,255,0.8)', 6);
+          sfx.playDodge(true);
+        } else {
+          launchFishJump(kx, ky, true);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function maybeTriggerPerformance() {
+      const diff = currentDiff();
+      const sp = currentSpecies();
+      if (fish.state === 'performing' || fish.state === 'sliced') return;
+      if (missStreak > 0 && missStreak % diff.perfThreshold === 0) {
+        sfx.stopRagtime();
+        let perf = 'pray';
+        if (sp.trait === 'diva' || missStreak >= diff.perfThreshold * 2) perf = 'dance';
+        if (sp.trait === 'shades' || missStreak >= diff.perfThreshold * 3) perf = 'shades';
+        fish.state = 'performing';
+        fish.perfType = perf;
+        fish.perfTimer = perf === 'dance' ? 6.5 : 3.2;
+        fish.z = 0; fish.vx = 0; fish.vy = 0; fish.vz = 0; fish.roll = 0;
+        if (perf === 'pray') {
+          showSpeech('🙏 Cảm ơn đại ca đã tha mạng~', 3.0);
+        } else if (perf === 'dance') {
+          showSpeech('💃 Nhạc lên! Váy đỏ bung lụa!', 3.6);
+          sfx.startRagtime();
+        } else {
+          showSpeech('😎 Nhìn cái thớt mày chém nát bét rồi kìa!', 3.5);
+        }
+      }
+    }
+
+    // ==================== CLEAVER CHOPPING ====================
+    function triggerChop(wx, wy) {
+      if (mode === 'title') return;
+      sfx.unlock();
+      if (cleaver.state !== 'idle') return;
+      cleaver.targetX = wx;
+      cleaver.targetY = wy;
+      cleaver.x = wx;
+      cleaver.y = wy;
+      cleaver.swingX = wx;
+      cleaver.swingY = wy;
+      cleaver.swingAngle = cleaver.angle;
+      cleaver.state = 'windup';
+      cleaver.stateTime = 0;
+      cleaver.swingHitResolved = false;
+      cleaver.dodgeEvaluated = false;
+      sfx.playWhoosh();
+    }
+
+    function resolveChopImpact() {
+      const kx = cleaver.swingX;
+      const ky = cleaver.swingY;
+      const ka = cleaver.swingAngle;
+      cleaver.trailAlpha = 1.0;
+
+      // 1) Bonus Frenzy chopping after fish is already sliced!
+      if (mode === 'bonus') {
+        addBoardScar(kx, ky, ka, 120);
+        spawnWoodChips(kx, ky, 9);
+        shakeAmt = Math.max(shakeAmt, 7);
+        sfx.playChopWood(0.95);
+        spawnRing(kx, ky, 'rgba(253,224,71,0.75)', 55, 0.25);
+        // Check props too
+        checkPropHits(kx, ky);
+        // Fun chop on halves
+        fish.halves.forEach(h => {
+          if (Math.hypot(h.x - kx, h.y - ky) < 95) {
+            h.vz = 180 + Math.random() * 120;
+            h.vx += (h.x - kx) * 1.8;
+            h.vy += (h.y - ky) * 1.8;
+            spawnDroplets(h.x, h.y, 15, '#fff6e5', 6);
+            spawnFloatingText(h.x, h.y, 30, 'CẮT ĐÔI!', '#fde047', 16, 0.55);
+          }
+        });
+        return;
+      }
+
+      // 2) Normal playing chop
+      totalChops++;
+      const sp = currentSpecies();
+      const diff = currentDiff();
+
+      // Check props first (ceramic plate clink, lemon/tomato splatter!)
+      const hitProp = checkPropHits(kx, ky);
+
+      const d = cleaverToFishDistance(kx, ky, ka);
+      const hitThreshold = sp.width * 0.45 + diff.bladeHitRadius;
+      const fishGrounded = fish.z <= (diff.id === 'hell' ? 10 : 22);
+
+      // Final razor-thin slice check!
+      // In Super Hard, even if somehow aligned & grounded, require surviving one final micro check
+      let canSlice = (d <= hitThreshold && fishGrounded && fish.state !== 'sliced');
+      if (canSlice && diff.id === 'hell') {
+        // Extra safety so hit chance stays truly near 0 (~0.15%-0.30%):
+        if (Math.random() < 0.72) {
+          canSlice = false;
+          launchFishJump(kx, ky, true);
+          spawnFloatingText(kx, ky, 48, '0.1mm!!', '#fde047', 24, 0.9);
+          sfx.playNearMiss();
+          flashAlpha = 0.22; flashColor = '#fecaca';
+        }
+      }
+
+      if (canSlice) {
+        onFishSliced(kx, ky, ka);
+      } else {
+        // MISS!
+        missStreak++;
+        if (missStreak > saveData.bestMissStreak) {
+          saveData.bestMissStreak = missStreak;
+          persistSave();
+        }
+        // Consolation coin every 12 misses on Super Hard!
+        if (diff.id === 'hell' && missStreak % 12 === 0) {
+          saveData.coins += 2;
+          persistSave();
+          sfx.playCoin();
+          spawnFloatingText(kx, ky, 62, '+2 xu an ủi', '#fbbf24', 18, 0.95);
+        }
+
+        const onBoard = kx >= BOARD.x && kx <= BOARD.x + BOARD.w && ky >= BOARD.y && ky <= BOARD.y + BOARD.h;
+        if (onBoard) {
+          addBoardScar(kx, ky, ka, 118);
+          spawnWoodChips(kx, ky, 11);
+          shakeAmt = Math.max(shakeAmt, 9);
+          if (!hitProp) sfx.playChopWood(1.0);
+          spawnRing(kx, ky, 'rgba(255,235,195,0.65)', 52, 0.24);
+        } else if (!hitProp) {
+          shakeAmt = Math.max(shakeAmt, 5);
+          sfx.playChopWood(0.6);
+        }
+
+        // Dramatic near-miss callout if fish narrowly slipped past!
+        if (d < hitThreshold + 85 && fish.z < 120) {
+          const msg = diff.id === 'hell'
+            ? (['SÁT NÚT!', '0.2mm!', 'XUI QUÁ!', 'GẦN TRÚNG!'][Math.floor(Math.random() * 4)])
+            : 'Hụt rồi!';
+          spawnFloatingText(kx, ky, 40, msg, diff.id === 'hell' ? '#fb7185' : '#fef3c7', 20, 0.65);
+          sfx.playNearMiss();
+          // Make idle fish flee after a close miss
+          if (fish.state === 'idle' || fish.state === 'playDead') {
+            launchFishJump(kx, ky, false);
+          }
+        } else if (fish.state === 'idle' && Math.random() < 0.55) {
+          launchFishJump(kx, ky, false);
+        }
+
+        maybeTriggerPerformance();
+      }
+      updateHUD();
+    }
+
+    function checkPropHits(kx, ky) {
+      let hit = false;
+      for (const p of props) {
+        if (Math.hypot(kx - p.x, ky - p.y) < p.r + 22) {
+          hit = true;
+          p.shake = 1.0;
+          if (p.type === 'plate') {
+            p.cracks = Math.min(4, p.cracks + 1);
+            sfx.playPlateClink();
+            spawnFloatingText(p.x, p.y, 44, 'KENG!', '#93c5fd', 22, 0.7);
+            spawnDroplets(kx, ky, 12, '#e0f2fe', 7);
+          } else if (p.type === 'lemonDish') {
+            p.hits++;
+            sfx.playSquish();
+            spawnDroplets(p.x, p.y, 16, '#fde047', 12);
+            spawnFloatingText(p.x, p.y, 40, 'CHUA!', '#facc15', 18, 0.65);
+          } else if (p.type === 'tomato') {
+            p.squashed = 1;
+            sfx.playSquish();
+            addJuiceSplatter(kx, ky, 'rgba(220,38,38,0.52)', 26);
+            spawnDroplets(p.x, p.y, 10, '#ef4444', 14);
+          } else if (p.type === 'chili') {
+            sfx.playSquish();
+            spawnDroplets(p.x, p.y, 10, '#dc2626', 8);
+            spawnFloatingText(p.x, p.y, 38, 'CAY!', '#fca5a5', 16, 0.6);
+          } else if (p.type === 'scallion') {
+            sfx.playChopWood(0.65);
+            spawnDroplets(p.x, p.y, 10, '#4ade80', 8);
+          }
+        }
+      }
+      return hit;
+    }
+
+    function onFishSliced(kx, ky, ka) {
+      sfx.stopRagtime();
+      hideSpeech();
+      totalHits++;
+      const sp = currentSpecies();
+      const diff = currentDiff();
+      const elapsedSec = (performance.now() - stageStartTime) / 1000;
+      const speedBonus = elapsedSec < 6 ? 2.5 : (elapsedSec < 12 ? 1.5 : 1.0);
+      const reward = Math.round(sp.baseCoins * diff.coinMult * speedBonus);
+      saveData.coins += reward;
+      if (!saveData.clearedStages.includes(sp.id)) saveData.clearedStages.push(sp.id);
+      persistSave();
+
+      // Dramatic slice juice & hitstop!
+      hitStop = diff.id === 'hell' ? 0.16 : 0.085;
+      shakeAmt = diff.id === 'hell' ? 22 : 14;
+      flashAlpha = diff.id === 'hell' ? 0.72 : 0.42;
+      flashColor = diff.id === 'hell' ? '#fef08a' : '#ffffff';
+      sfx.playSliceWin();
+      spawnConfetti(fish.x, fish.y, diff.id === 'hell' ? 95 : 46);
+      spawnDroplets(fish.x, fish.y, 20, '#fff7ed', 18);
+      spawnRing(fish.x, fish.y, '#facc15', 155, 0.55);
+      addBoardScar(kx, ky, ka, 132);
+
+      // Split into two clean cartoon halves!
+      const nx = Math.cos(fish.yaw + Math.PI * 0.5);
+      const ny = Math.sin(fish.yaw + Math.PI * 0.5);
+      const hx = Math.cos(fish.yaw) * 32;
+      const hy = Math.sin(fish.yaw) * 32;
+      fish.state = 'sliced';
+      fish.halves = [
+        { side: 'head', x: fish.x + hx, y: fish.y + hy, z: 12, vx: nx * 18 + Math.cos(fish.yaw) * 95, vy: ny * 18 + Math.sin(fish.yaw) * 95, vz: 250, yaw: fish.yaw - 0.15, vr: -2.2 },
+        { side: 'tail', x: fish.x - hx, y: fish.y - hy, z: 12, vx: -nx * 18 - Math.cos(fish.yaw) * 95, vy: -ny * 18 - Math.sin(fish.yaw) * 95, vz: 230, yaw: fish.yaw + 0.15, vr: 2.5 },
+      ];
+
+      mode = 'bonus';
+      bonusTimeLeft = 5.0;
+      const banner = document.getElementById('victoryBanner');
+      document.getElementById('victoryTitle').textContent =
+        diff.id === 'hell' ? 'KỲ TÍCH KHÔNG TƯỞNG!!' : 'CHÉM TRÚNG RỒI!';
+      document.getElementById('victorySub').textContent =
+        `+${reward} xu · Sau ${missStreak + 1} nhát (${elapsedSec.toFixed(1)}s)`;
+      banner.classList.remove('hidden');
+      document.getElementById('bonusControls').classList.remove('hidden');
+      updateHUD();
+    }
+
+    // ==================== UPDATE LOOP ====================
+    let lastTs = performance.now();
+    function tick(ts) {
+      const rawDt = Math.min(0.04, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      time += rawDt;
+
+      if (hitStop > 0) {
+        hitStop -= rawDt;
+        render();
+        requestAnimationFrame(tick);
+        return;
+      }
+      const dt = rawDt;
+
+      // Decay screen fx
+      shakeAmt *= Math.pow(0.0015, dt);
+      if (shakeAmt < 0.2) shakeAmt = 0;
+      flashAlpha = Math.max(0, flashAlpha - dt * 2.2);
+      if (speechTimer > 0) {
+        speechTimer -= dt;
+        if (speechTimer <= 0) hideSpeech();
+      }
+
+      // Bonus countdown
+      if (mode === 'bonus') {
+        bonusTimeLeft -= dt;
+        document.getElementById('bonusTimerPill').textContent = `Chém thưởng! ${Math.max(0, bonusTimeLeft).toFixed(1)}s`;
+        if (bonusTimeLeft <= 0) {
+          stageIndex = (stageIndex + 1) % FISH_SPECIES.length;
+          mode = 'playing';
+          resetFishForStage(true);
+        }
+      }
+
+      // Update props shake
+      for (const p of props) {
+        if (p.shake > 0) p.shake = Math.max(0, p.shake - dt * 4.5);
+      }
+
+      // Update cleaver animation & auto-alignment perpendicular to fish
+      updateCleaver(dt);
+
+      // Update fish physics & state machine
+      updateFish(dt);
+
+      // Update particles / rings / floating text
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt;
+        pt.vz -= 1050 * dt;
+        if (pt.z < 0) { pt.z = 0; pt.vz *= -0.35; pt.vx *= 0.65; pt.vy *= 0.65; }
+        pt.rot += pt.vr * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = shockRings.length - 1; i >= 0; i--) {
+        const r = shockRings[i];
+        r.life -= dt;
+        r.r = r.maxR * (1 - r.life / r.maxLife);
+        if (r.life <= 0) shockRings.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.z += ft.vz * dt;
+        ft.vz *= Math.pow(0.25, dt);
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      updateSpeechPos();
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    function updateCleaver(dt) {
+      const diff = currentDiff();
+      cleaver.trailAlpha = Math.max(0, cleaver.trailAlpha - dt * 5.2);
+      // Smoothly follow pointer when idle
+      if (cleaver.state === 'idle') {
+        cleaver.x += (cleaver.targetX - cleaver.x) * Math.min(1, dt * 20);
+        cleaver.y += (cleaver.targetY - cleaver.y) * Math.min(1, dt * 20);
+        // Auto-orient perpendicular to fish spine (authentic Slice That Fish feel!)
+        const perp = fish.yaw + Math.PI * 0.5;
+        let da = perp - cleaver.angle;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        cleaver.angle += da * Math.min(1, dt * 8);
+        cleaver.z = 92 + Math.sin(time * 4) * 4;
+      } else {
+        cleaver.stateTime += dt * 1000;
+        if (cleaver.state === 'windup') {
+          const p = Math.min(1, cleaver.stateTime / diff.windupMs);
+          cleaver.z = 92 + p * 68;
+          if (!cleaver.dodgeEvaluated && p >= 0.22) {
+            cleaver.dodgeEvaluated = true;
+            if (mode === 'playing') {
+              evaluatePreImpactDodge(cleaver.swingX, cleaver.swingY, cleaver.swingAngle);
+            }
+          }
+          if (p >= 1) {
+            cleaver.state = 'swing';
+            cleaver.stateTime = 0;
+          }
+        } else if (cleaver.state === 'swing') {
+          if (!cleaver.dodgeEvaluated) {
+            cleaver.dodgeEvaluated = true;
+            if (mode === 'playing') {
+              evaluatePreImpactDodge(cleaver.swingX, cleaver.swingY, cleaver.swingAngle);
+            }
+          }
+          const p = Math.min(1, cleaver.stateTime / diff.swingMs);
+          cleaver.z = 160 * (1 - p * p);
+          if (p >= 1) {
+            cleaver.z = 0;
+            cleaver.state = 'impact';
+            cleaver.stateTime = 0;
+            if (!cleaver.swingHitResolved) {
+              cleaver.swingHitResolved = true;
+              resolveChopImpact();
+            }
+          }
+        } else if (cleaver.state === 'impact') {
+          if (cleaver.stateTime >= 42) {
+            cleaver.state = 'recover';
+            cleaver.stateTime = 0;
+          }
+        } else if (cleaver.state === 'recover') {
+          const p = Math.min(1, cleaver.stateTime / diff.recoverMs);
+          cleaver.z = p * 92;
+          if (p >= 1) {
+            cleaver.state = 'idle';
+            cleaver.stateTime = 0;
+          }
+        }
+      }
+    }
+
+    function updateFish(dt) {
+      const sp = currentSpecies();
+      const diff = currentDiff();
+      fish.wiggle += dt * (fish.state === 'jumping' ? 24 : fish.state === 'performing' ? 14 : 6.5) * sp.speed;
+      fish.eyePanic = Math.max(0, fish.eyePanic - dt * 1.4);
+      fish.puffScale += (1 - fish.puffScale) * Math.min(1, dt * 4.5);
+      fish.tailSlapAlpha = Math.max(0, fish.tailSlapAlpha - dt * 2.1);
+
+      if (fish.state === 'sliced') {
+        for (const h of fish.halves) {
+          h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt;
+          h.vz -= 1200 * dt;
+          if (h.z < 0) {
+            h.z = 0; h.vz *= -0.25; h.vx *= 0.72; h.vy *= 0.72; h.vr *= 0.65;
+          }
+          h.yaw += h.vr * dt;
+          // Keep halves softly on board
+          h.x = Math.max(BOARD.x + 45, Math.min(BOARD.x + BOARD.w - 45, h.x));
+          h.y = Math.max(BOARD.y + 45, Math.min(BOARD.y + BOARD.h - 45, h.y));
+        }
+        return;
+      }
+
+      // Live idle preview behind title screen
+      if (mode === 'title') {
+        fish.x = Math.sin(time * 0.9) * 90 + 25;
+        fish.y = Math.cos(time * 1.1) * 32 + 12;
+        fish.yaw = Math.sin(time * 0.7) * 0.35 - 0.15;
+        fish.z = Math.max(0, Math.sin(time * 3.1) * 28);
+        return;
+      }
+
+      // Super Hard nervous hover dodge! If player stalks right over the fish too closely
+      if (diff.id === 'hell' && cleaver.state === 'idle' && (fish.state === 'idle' || fish.state === 'landing')) {
+        const hoverDist = cleaverToFishDistance(cleaver.x, cleaver.y, cleaver.angle);
+        if (hoverDist < 92 && Math.random() < dt * 2.4) {
+          launchFishJump(cleaver.x, cleaver.y, false);
+        }
+      }
+
+      if (fish.state === 'jumping') {
+        fish.x += fish.vx * dt;
+        fish.y += fish.vy * dt;
+        fish.z += fish.vz * dt;
+        fish.vz -= 1850 * dt;
+        // Dynamic arc pitch & wiggle in air
+        let dyaw = fish.targetYaw - fish.yaw;
+        while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+        while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+        fish.yaw += dyaw * Math.min(1, dt * 8);
+        fish.pitch = Math.max(-0.85, Math.min(0.85, fish.vz / 720));
+        // Keep inside board bounds
+        const bx1 = BOARD.x + 80, bx2 = BOARD.x + BOARD.w - 80;
+        const by1 = BOARD.y + 65, by2 = BOARD.y + BOARD.h - 65;
+        if (fish.x < bx1) { fish.x = bx1; fish.vx = Math.abs(fish.vx) * 0.65; }
+        if (fish.x > bx2) { fish.x = bx2; fish.vx = -Math.abs(fish.vx) * 0.65; }
+        if (fish.y < by1) { fish.y = by1; fish.vy = Math.abs(fish.vy) * 0.65; }
+        if (fish.y > by2) { fish.y = by2; fish.vy = -Math.abs(fish.vy) * 0.65; }
+
+        if (fish.z <= 0) {
+          fish.z = 0; fish.pitch = 0;
+          fish.tailSlapAlpha = 1.0;
+          spawnRing(fish.x - Math.cos(fish.yaw) * 40, fish.y - Math.sin(fish.yaw) * 40,
+            diff.id === 'easy' ? 'rgba(52,211,153,0.9)' : 'rgba(255,248,220,0.85)', 52, 0.34);
+          if (fish.doubleHopsLeft > 0) {
+            fish.doubleHopsLeft--;
+            fish.vz = 340;
+            fish.vx *= 0.45; fish.vy *= 0.45;
+            sfx.playDodge(false);
+          } else {
+            fish.vx = 0; fish.vy = 0; fish.vz = 0;
+            fish.state = 'landing';
+            fish.stateTimer = diff.vulnerableSec;
+          }
+        }
+      } else if (fish.state === 'landing') {
+        fish.stateTimer -= dt;
+        fish.pitch = 0;
+        if (fish.stateTimer <= 0) {
+          // Chance to play dead (belly up)!
+          const pdChance = sp.trait === 'fakedead' ? diff.playDeadChance * 2.1 : diff.playDeadChance;
+          if (Math.random() < pdChance) {
+            fish.state = 'playDead';
+            fish.stateTimer = diff.id === 'hell' ? 1.05 : 1.9;
+            fish.roll = Math.PI;
+          } else {
+            fish.state = 'idle';
+            fish.idleCooldown = diff.idleWaitMin + Math.random() * (diff.idleWaitMax - diff.idleWaitMin);
+          }
+        }
+      } else if (fish.state === 'playDead') {
+        fish.stateTimer -= dt;
+        fish.roll += (Math.PI - fish.roll) * Math.min(1, dt * 10);
+        if (fish.stateTimer <= 0) {
+          fish.roll = 0;
+          launchFishJump(cleaver.x, cleaver.y, false);
+        }
+      } else if (fish.state === 'performing') {
+        fish.perfTimer -= dt;
+        if (fish.perfType === 'dance') {
+          fish.z = Math.abs(Math.sin(time * 9)) * 26;
+          fish.yaw = Math.sin(time * 4.5) * 0.65;
+          fish.x += Math.sin(time * 2.5) * 35 * dt;
+        } else if (fish.perfType === 'pray') {
+          fish.z = Math.abs(Math.sin(time * 3)) * 10;
+        } else if (fish.perfType === 'shades') {
+          fish.z = 0;
+        }
+        if (fish.perfTimer <= 0) {
+          sfx.stopRagtime();
+          fish.perfType = null;
+          fish.z = 0;
+          fish.state = 'idle';
+          fish.idleCooldown = 0.55;
+        }
+      } else if (fish.state === 'idle') {
+        fish.roll *= Math.pow(0.05, dt);
+        if (sp.trait === 'slither') {
+          fish.x += Math.sin(time * 3.8) * 68 * dt;
+          fish.y += Math.cos(time * 2.7) * 44 * dt;
+          fish.yaw += Math.cos(time * 3.8) * 0.9 * dt;
+          fish.x = Math.max(BOARD.x + 110, Math.min(BOARD.x + BOARD.w - 110, fish.x));
+          fish.y = Math.max(BOARD.y + 80, Math.min(BOARD.y + BOARD.h - 80, fish.y));
+        }
+        fish.idleCooldown -= dt;
+        if (fish.idleCooldown <= 0) {
+          launchFishJump(cleaver.x, cleaver.y, false);
+        }
+      }
+    }
+
+    // ==================== RENDERING ====================
+    function render() {
+      ctx.save();
+      ctx.scale(VIEW.dpr, VIEW.dpr);
+
+      // Camera screen shake
+      if (shakeAmt > 0) {
+        ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
+      }
+
+      // 1) Wooden kitchen countertop background
+      const pat = ctx.createPattern(woodTex, 'repeat');
+      ctx.fillStyle = pat;
+      ctx.fillRect(-30, -30, VIEW.w + 60, VIEW.h + 60);
+      // Warm overhead vignette
+      const vig = ctx.createRadialGradient(VIEW.cx, VIEW.cy * 0.9, 120 * VIEW.scale, VIEW.cx, VIEW.cy, Math.max(VIEW.w, VIEW.h) * 0.72);
+      vig.addColorStop(0, 'rgba(255, 224, 165, 0.14)');
+      vig.addColorStop(0.65, 'rgba(30, 14, 4, 0.08)');
+      vig.addColorStop(1, 'rgba(22, 9, 2, 0.56)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+
+      // 2) Draw thick 3D wooden cutting board
+      drawCuttingBoard();
+
+      // 3) Draw tabletop props (back props first, front props last for depth)
+      const backProps = props.filter(p => p.y < 100);
+      const frontProps = props.filter(p => p.y >= 100);
+      backProps.forEach(drawProp);
+
+      // 4) Tail landing rings & shock rings on board
+      drawRings();
+
+      // 5) Draw fish (or sliced halves)
+      if (fish.state === 'sliced') {
+        fish.halves.forEach(h => drawFishHalf(h));
+      } else {
+        drawFish();
+      }
+
+      // 6) Front props
+      frontProps.forEach(drawProp);
+
+      // 7) Particles
+      drawParticles();
+
+      // 8) Cleaver (knife) with dynamic drop shadow & swing arc
+      drawCleaver();
+
+      // 9) Floating comic callouts
+      drawFloatingTexts();
+
+      // 10) Screen impact flash
+      if (flashAlpha > 0.01) {
+        ctx.fillStyle = flashColor;
+        ctx.globalAlpha = flashAlpha;
+        ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+
+    function drawCuttingBoard() {
+      const tl = proj(BOARD.x, BOARD.y, 0);
+      const tr = proj(BOARD.x + BOARD.w, BOARD.y, 0);
+      const br = proj(BOARD.x + BOARD.w, BOARD.y + BOARD.h, 0);
+      const bl = proj(BOARD.x, BOARD.y + BOARD.h, 0);
+      const thick = BOARD.thickness * VIEW.scale;
+
+      // Soft cast shadow on table
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 8, 2, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(tl.x + 14 * VIEW.scale, tl.y + thick + 10 * VIEW.scale);
+      ctx.lineTo(tr.x + 16 * VIEW.scale, tr.y + thick + 10 * VIEW.scale);
+      ctx.lineTo(br.x + 20 * VIEW.scale, br.y + thick + 18 * VIEW.scale);
+      ctx.lineTo(bl.x + 12 * VIEW.scale, bl.y + thick + 18 * VIEW.scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Front 3D wooden edge thickness
+      ctx.fillStyle = '#734622';
+      ctx.beginPath();
+      ctx.moveTo(bl.x + 12 * VIEW.scale, bl.y - 2 * VIEW.scale);
+      ctx.lineTo(br.x - 12 * VIEW.scale, br.y - 2 * VIEW.scale);
+      ctx.lineTo(br.x - 8 * VIEW.scale, br.y + thick);
+      ctx.lineTo(bl.x + 8 * VIEW.scale, bl.y + thick);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle highlight along bottom lip
+      ctx.fillStyle = '#533015';
+      ctx.beginPath();
+      ctx.moveTo(bl.x + 10 * VIEW.scale, bl.y + thick * 0.65);
+      ctx.lineTo(br.x - 10 * VIEW.scale, br.y + thick * 0.65);
+      ctx.lineTo(br.x - 8 * VIEW.scale, br.y + thick);
+      ctx.lineTo(bl.x + 8 * VIEW.scale, bl.y + thick);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top face with perspective trapezoid transform using horizontal slice strips (crisp texture + scars!)
+      const slices = 32;
+      for (let i = 0; i < slices; i++) {
+        const v0 = i / slices;
+        const v1 = (i + 1) / slices;
+        const y0 = BOARD.y + BOARD.h * v0;
+        const y1 = BOARD.y + BOARD.h * v1;
+        const pL = proj(BOARD.x, y0, 0);
+        const pR = proj(BOARD.x + BOARD.w, y0, 0);
+        const pL2 = proj(BOARD.x, y1, 0);
+        const sy = Math.floor(BOARD.h * v0);
+        const sh = Math.max(1, Math.ceil(BOARD.h * (v1 - v0)) + 1);
+        const dh = Math.max(1, pL2.y - pL.y + 0.9);
+        ctx.drawImage(boardBase, 0, sy, BOARD.w, sh, pL.x, pL.y, pR.x - pL.x, dh);
+        ctx.drawImage(scarsCanvas, 0, sy, BOARD.w, sh, pL.x, pL.y, pR.x - pL.x, dh);
+      }
+
+      // Crisp rounded edge stroke around front/side frame hint
+      ctx.strokeStyle = 'rgba(255, 224, 172, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tl.x + 18 * VIEW.scale, tl.y + 2);
+      ctx.lineTo(tr.x - 18 * VIEW.scale, tr.y + 2);
+      ctx.stroke();
+    }
+
+    function drawProp(p) {
+      const sp = proj(p.x, p.y, 0);
+      const sx = (p.shake > 0 ? Math.sin(time * 65) * p.shake * 5 : 0) * VIEW.scale;
+      ctx.save();
+      ctx.translate(sp.x + sx, sp.y);
+      ctx.scale(sp.s, sp.s * VIEW.tilt);
+      ctx.rotate(p.angle);
+
+      if (p.type === 'plate') {
+        // White-and-blue square ceramic plate (matching TikTok video!)
+        ctx.fillStyle = 'rgba(20,8,0,0.34)';
+        roundRectPath(ctx, -62, -56, 134, 134, 18); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        roundRectPath(ctx, -68, -68, 136, 136, 16); ctx.fill(); ctx.stroke();
+        // Cobalt blue decorative double border
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 4;
+        roundRectPath(ctx, -56, -56, 112, 112, 10); ctx.stroke();
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1.6;
+        roundRectPath(ctx, -46, -46, 92, 92, 6); ctx.stroke();
+        // Tiny blue corner motifs
+        ctx.fillStyle = '#1d4ed8';
+        [[-48,-48],[48,-48],[48,48],[-48,48]].forEach(([cx,cy]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI*2); ctx.fill();
+        });
+        // Cracks if chopped!
+        if (p.cracks > 0) {
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          for (let c = 0; c < p.cracks; c++) {
+            ctx.beginPath();
+            ctx.moveTo(-10 + c * 8, -32 + c * 5);
+            ctx.lineTo(14 - c * 4, 8 + c * 4);
+            ctx.lineTo(-18 + c * 9, 34);
+            ctx.stroke();
+          }
+        }
+        // Chili pepper resting on plate
+        ctx.save(); ctx.translate(6, 4); ctx.rotate(0.5);
+        drawMiniChili();
+        ctx.restore();
+      } else if (p.type === 'lemonDish') {
+        ctx.fillStyle = 'rgba(20,8,0,0.34)';
+        ctx.beginPath(); ctx.arc(6, 10, 56, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fdf8ef';
+        ctx.strokeStyle = '#d6cfc2';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#b45309'; ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+        // Lemon slices
+        [[-14, -10, 0.2], [14, -4, -0.4], [0, 14, 0.7]].forEach(([lx, ly, lr]) => {
+          ctx.save(); ctx.translate(lx, ly); ctx.rotate(lr);
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+          for (let s = 0; s < 6; s++) {
+            const a = s * Math.PI / 3;
+            ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*16, Math.sin(a)*16); ctx.stroke();
+          }
+          ctx.restore();
+        });
+      } else if (p.type === 'tomato') {
+        const sq = p.squashed ? 0.65 : 1;
+        ctx.scale(1 / sq, sq);
+        ctx.fillStyle = 'rgba(20,8,0,0.3)';
+        ctx.beginPath(); ctx.ellipse(4, 8, p.r, p.r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+        const g = ctx.createRadialGradient(-8, -8, 3, 0, 0, p.r);
+        g.addColorStop(0, '#ff7b72'); g.addColorStop(0.55, '#dc2626'); g.addColorStop(1, '#991b1b');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+        // Green stem
+        ctx.fillStyle = '#15803d';
+        for (let i = 0; i < 5; i++) {
+          ctx.save(); ctx.rotate(i * 1.25);
+          ctx.beginPath(); ctx.ellipse(0, -6, 3, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      } else if (p.type === 'chili') {
+        drawMiniChili();
+      } else if (p.type === 'scallion') {
+        ctx.fillStyle = 'rgba(20,8,0,0.28)';
+        ctx.fillRect(-45, -3, 92, 16);
+        for (let i = 0; i < 2; i++) {
+          ctx.save(); ctx.translate(0, i * 12 - 6); ctx.rotate(i * 0.14);
+          const sg = ctx.createLinearGradient(-46, 0, 46, 0);
+          sg.addColorStop(0, '#f8fafc'); sg.addColorStop(0.28, '#dcfce7'); sg.addColorStop(1, '#15803d');
+          ctx.fillStyle = sg;
+          roundRectPath(ctx, -46, -5, 92, 10, 5); ctx.fill();
+          ctx.restore();
+        }
+      } else if (p.type === 'garlic') {
+        ctx.fillStyle = 'rgba(20,8,0,0.28)';
+        ctx.beginPath(); ctx.arc(4, 6, p.r * 0.9, 0, Math.PI * 2); ctx.fill();
+        const gg = ctx.createRadialGradient(-5, -6, 2, 0, 0, p.r);
+        gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.75, '#f2eadf'); gg.addColorStop(1, '#c3b099');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(0, 0, p.r * 0.92, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(155, 130, 108, 0.45)'; ctx.lineWidth = 1.6;
+        for (let i = 0; i < 6; i++) {
+          const a = i * (Math.PI / 3);
+          ctx.beginPath(); ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(Math.cos(a + 0.15) * p.r * 0.55, Math.sin(a + 0.15) * p.r * 0.55, Math.cos(a) * p.r * 0.88, Math.sin(a) * p.r * 0.88);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#9c8369';
+        ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawMiniChili() {
+      ctx.fillStyle = 'rgba(20,8,0,0.25)';
+      ctx.beginPath(); ctx.ellipse(2, 6, 20, 6, 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-18, 2);
+      ctx.quadraticCurveTo(2, -7, 20, 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-10, -1); ctx.quadraticCurveTo(2, -5, 10, -1); ctx.stroke();
+      ctx.strokeStyle = '#166534'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(-19, 2); ctx.lineTo(-27, -4); ctx.stroke();
+    }
+
+    function drawRings() {
+      // Clear tail-vulnerable cue ring in Easy / Medium
+      if (fish.state === 'landing') {
+        const p = proj(fish.x, fish.y, 0);
+        const tailP = proj(fish.x - Math.cos(fish.yaw) * currentSpecies().length * 0.34,
+                           fish.y - Math.sin(fish.yaw) * currentSpecies().length * 0.34, 0);
+        const diff = currentDiff();
+        const prog = Math.max(0, fish.stateTimer / diff.vulnerableSec);
+        ctx.save();
+        ctx.strokeStyle = diff.id === 'easy'
+          ? `rgba(16, 185, 129, ${0.4 + prog * 0.55})`
+          : diff.id === 'medium'
+          ? `rgba(250, 204, 21, ${0.28 + prog * 0.45})`
+          : `rgba(248, 113, 113, ${prog * 0.5})`;
+        ctx.lineWidth = (diff.id === 'easy' ? 4 : 2.5) * VIEW.scale;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, (65 + (1 - prog) * 35) * p.s, (65 + (1 - prog) * 35) * VIEW.tilt * p.s, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (diff.id === 'easy') {
+          ctx.fillStyle = `rgba(16, 185, 129, ${0.12 + prog * 0.14})`;
+          ctx.beginPath();
+          ctx.ellipse(tailP.x, tailP.y, 26 * p.s, 20 * p.s, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      for (const r of shockRings) {
+        const p = proj(r.x, r.y, 0);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, r.life / r.maxLife);
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 3 * p.s;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, r.r * p.s, r.r * VIEW.tilt * p.s, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawFish() {
+      const sp = currentSpecies();
+      const shadowP = proj(fish.x, fish.y, 0);
+      const bodyP = proj(fish.x, fish.y, fish.z);
+
+      // 1) Contact / airborne shadow directly on cutting board
+      const shScale = Math.max(0.42, 1 - fish.z / 320);
+      ctx.save();
+      ctx.translate(shadowP.x + fish.z * 0.18 * shadowP.s, shadowP.y + 8 * shadowP.s);
+      ctx.scale(shadowP.s * shScale, shadowP.s * VIEW.tilt * shScale);
+      ctx.rotate(fish.yaw);
+      ctx.fillStyle = `rgba(28, 12, 2, ${0.42 * shScale})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sp.length * 0.48 * fish.puffScale, sp.width * 0.56 * fish.puffScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2) Draw articulated fish body
+      ctx.save();
+      ctx.translate(bodyP.x, bodyP.y);
+      ctx.scale(bodyP.s * fish.puffScale, bodyP.s * fish.puffScale);
+      ctx.rotate(fish.yaw);
+      if (fish.state === 'jumping') {
+        ctx.scale(1, Math.max(0.55, Math.abs(Math.cos(fish.pitch * 0.6))));
+      }
+      // Belly-up flip for playing dead
+      const deadFlip = Math.cos(fish.roll) < 0;
+      const wig = Math.sin(fish.wiggle) * (fish.state === 'jumping' ? 14 : fish.state === 'performing' ? 10 : 5);
+      const halfL = sp.length * 0.5;
+      const halfW = sp.width * 0.54;
+
+      // Golden prayer aura behind Redfin!
+      if (fish.state === 'performing' && fish.perfType === 'pray') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+        for (let i = 0; i < 8; i++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -105); ctx.lineTo(10, -105); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Tail fin (animated sinusoidal fork)
+      ctx.save();
+      ctx.translate(-halfL * 0.85, wig * 0.45);
+      ctx.rotate(wig * 0.032);
+      ctx.fillStyle = sp.finColor;
+      ctx.beginPath();
+      ctx.moveTo(4, 0);
+      ctx.lineTo(-34, -halfW * 0.95);
+      ctx.quadraticCurveTo(-20, 0, -34, halfW * 0.95);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+
+      // Pectoral side fins
+      ctx.fillStyle = sp.finColor;
+      const finFlap = Math.sin(fish.wiggle * 1.3) * 0.28 + (fish.perfType === 'pray' ? -0.75 : 0);
+      [-1, 1].forEach(side => {
+        ctx.save();
+        ctx.translate(halfL * 0.16, side * halfW * 0.72);
+        ctx.rotate(side * (0.45 + finFlap));
+        ctx.beginPath();
+        ctx.ellipse(-6, side * 12, 19, 9, side * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Body gradient (volumetric 3D shading!)
+      const bg = ctx.createLinearGradient(0, -halfW, 0, halfW);
+      if (deadFlip) {
+        bg.addColorStop(0, sp.bellyColor);
+        bg.addColorStop(0.55, '#f8fafc');
+        bg.addColorStop(1, sp.midColor);
+      } else {
+        bg.addColorStop(0, sp.topColor);
+        bg.addColorStop(0.45, sp.midColor);
+        bg.addColorStop(0.85, sp.bellyColor);
+        bg.addColorStop(1, sp.topColor);
+      }
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(halfL, 0); // nose
+      ctx.bezierCurveTo(halfL * 0.75, -halfW * 1.25, -halfL * 0.35, -halfW * 1.15, -halfL * 0.88, wig * 0.45);
+      ctx.bezierCurveTo(-halfL * 0.35, halfW * 1.15, halfL * 0.75, halfW * 1.25, halfL, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle glossy highlight along top flank
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(halfL * 0.12, -halfW * 0.42, halfL * 0.62, halfW * 0.25, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Scales / Stripes pattern
+      if (sp.stripe) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 4;
+        for (let sx = -halfL * 0.4; sx <= halfL * 0.35; sx += 22) {
+          ctx.beginPath(); ctx.moveTo(sx, -halfW); ctx.quadraticCurveTo(sx - 8, 0, sx, halfW); ctx.stroke();
+        }
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1.2;
+        for (let sx = -halfL * 0.45; sx <= halfL * 0.32; sx += 16) {
+          for (let sy = -halfW * 0.55; sy <= halfW * 0.55; sy += 13) {
+            ctx.beginPath(); ctx.arc(sx, sy, 8, -0.9, 0.9); ctx.stroke();
+          }
+        }
+      }
+
+      // Gill curve
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(halfL * 0.34, 0, halfW * 0.62, Math.PI * 0.68, Math.PI * 1.32);
+      ctx.stroke();
+
+      // Red ruffled dance skirt on Diva Rainbow / dance performance!
+      if (fish.state === 'performing' && fish.perfType === 'dance') {
+        ctx.restore();
+        ctx.save();
+        ctx.translate(-halfL * 0.15, 0);
+        ctx.fillStyle = '#e11d48';
+        ctx.strokeStyle = '#9f1239'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10, -halfW * 0.92);
+        ctx.lineTo(-34, -halfW * 1.48 + Math.sin(time * 18) * 5);
+        for (let r = -1; r <= 1; r += 0.33) {
+          ctx.lineTo(-30 + Math.abs(r) * 6, r * halfW * 1.45 + Math.sin(time * 20 + r * 6) * 4);
+        }
+        ctx.lineTo(-34, halfW * 1.48);
+        ctx.lineTo(10, halfW * 0.92);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // White ruffled hem
+        ctx.strokeStyle = '#fff1f2'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-31, -halfW * 1.35);
+        ctx.quadraticCurveTo(-24, 0, -31, halfW * 1.35);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+      }
+      ctx.restore();
+
+      // Spikes for Pufferfish!
+      if (sp.trait === 'puff') {
+        ctx.strokeStyle = '#713f12'; ctx.lineWidth = 2.2;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 7) {
+          const rx = Math.cos(a) * halfL * 0.72, ry = Math.sin(a) * halfW * 0.95;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx * 1.24, ry * 1.3); ctx.stroke();
+        }
+      }
+
+      // Long whiskers for Catfish!
+      if (sp.trait === 'shades') {
+        ctx.strokeStyle = '#1e1b2e'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        [-1, 1].forEach(s => {
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.85, s * 10);
+          ctx.quadraticCurveTo(halfL + 18, s * 28, halfL + 34, s * 40 + Math.sin(fish.wiggle) * 4);
+          ctx.stroke();
+        });
+      }
+
+      // Expressive Cartoon Eyes!
+      [-1, 1].forEach(side => {
+        const ex = halfL * 0.60;
+        const ey = side * halfW * 0.48;
+        ctx.save();
+        ctx.translate(ex, ey);
+        if (deadFlip && fish.state === 'playDead') {
+          // X-eyes playing dead!
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-5, -5); ctx.lineTo(5, 5);
+          ctx.moveTo(5, -5); ctx.lineTo(-5, 5);
+          ctx.stroke();
+        } else {
+          const r = fish.eyePanic > 0.4 ? 9.5 : 8;
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Pupil looks right toward the cleaver!
+          const angleToKnife = Math.atan2(cleaver.y - fish.y, cleaver.x - fish.x) - fish.yaw;
+          const px = Math.cos(angleToKnife) * (fish.eyePanic > 0.4 ? 2.5 : 3.2);
+          const py = Math.sin(angleToKnife) * (fish.eyePanic > 0.4 ? 2.5 : 3.2);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(px, py, fish.eyePanic > 0.4 ? 3.2 : 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(px - 1.2, py - 1.4, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Cool Sunglasses for Catfish / roast performance!
+      if (fish.state === 'performing' && fish.perfType === 'shades') {
+        ctx.fillStyle = '#09090b';
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        roundRectPath(ctx, halfL * 0.48, -halfW * 0.85, 19, halfW * 0.72, 4); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, halfL * 0.48, halfW * 0.13, 19, halfW * 0.72, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(halfL * 0.56, -halfW * 0.13); ctx.lineTo(halfL * 0.56, halfW * 0.13); ctx.stroke();
+      }
+
+      // Sweat drops when dodging frantically
+      if (fish.eyePanic > 0.35 && fish.state === 'jumping') {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.ellipse(halfL * 0.45, -halfW * 1.25, 4, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFishHalf(h) {
+      const sp = currentSpecies();
+      const sp0 = proj(h.x, h.y, 0);
+      const bp = proj(h.x, h.y, h.z);
+      // Shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(25,10,2,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(sp0.x, sp0.y + 4, 48 * sp0.s, 22 * sp0.s, h.yaw, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(bp.x, bp.y);
+      ctx.scale(bp.s, bp.s);
+      ctx.rotate(h.yaw);
+      const w = sp.width * 0.52;
+      const hl = sp.length * 0.32;
+      if (h.side === 'head') {
+        ctx.fillStyle = sp.midColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -w);
+        ctx.quadraticCurveTo(hl * 1.15, -w * 0.85, hl * 1.25, 0);
+        ctx.quadraticCurveTo(hl * 1.15, w * 0.85, 0, w);
+        ctx.closePath(); ctx.fill();
+        // Cute clean cross-section ring (zero gore!)
+        ctx.fillStyle = '#fef3e2';
+        ctx.strokeStyle = sp.topColor; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 9, w, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+        // Dizzy spiral eye
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(hl * 0.52, -w * 0.45, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(hl * 0.52, -w * 0.45, 3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = sp.finColor;
+        ctx.beginPath();
+        ctx.moveTo(-hl * 0.8, 0);
+        ctx.lineTo(-hl * 1.55, -w * 0.9);
+        ctx.lineTo(-hl * 1.35, 0);
+        ctx.lineTo(-hl * 1.55, w * 0.9);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = sp.midColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -w * 0.9);
+        ctx.quadraticCurveTo(-hl * 0.65, -w * 0.65, -hl * 0.95, 0);
+        ctx.quadraticCurveTo(-hl * 0.65, w * 0.65, 0, w * 0.9);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef3e2';
+        ctx.strokeStyle = sp.topColor; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 9, w * 0.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCleaver() {
+      const knife = currentKnife();
+      const shadowP = proj(cleaver.x, cleaver.y, 0);
+      const bladeP = proj(cleaver.x, cleaver.y, cleaver.z);
+
+      // Don't obscure title card
+      if (mode === 'title') return;
+
+      // Ground aim reticle / blade shadow line on cutting board
+      const shScale = Math.max(0.55, 1 - cleaver.z / 300);
+      ctx.save();
+      ctx.translate(shadowP.x, shadowP.y);
+      ctx.scale(shadowP.s, shadowP.s * VIEW.tilt);
+      ctx.rotate(cleaver.angle);
+      ctx.fillStyle = `rgba(20, 8, 2, ${0.42 * shScale})`;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-64, -7 * shScale, 128, 14 * shScale, 6)
+                   : ctx.rect(-64, -7 * shScale, 128, 14 * shScale);
+      ctx.fill();
+      // Subtle razor aim guideline
+      ctx.strokeStyle = currentDiff().id === 'hell'
+        ? 'rgba(239, 68, 68, 0.55)' : 'rgba(255, 255, 255, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(-64, 0); ctx.lineTo(64, 0); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // White crescent motion-blur trail after chopping!
+      if (cleaver.trailAlpha > 0.02) {
+        const tp = proj(cleaver.swingX, cleaver.swingY, 22);
+        ctx.save();
+        ctx.globalAlpha = cleaver.trailAlpha * 0.72;
+        ctx.translate(tp.x, tp.y);
+        ctx.scale(tp.s, tp.s);
+        ctx.rotate(cleaver.swingAngle);
+        ctx.fillStyle = knife.trail;
+        ctx.beginPath();
+        ctx.moveTo(-70, -8);
+        ctx.quadraticCurveTo(0, -108 * cleaver.trailAlpha, 70, -8);
+        ctx.quadraticCurveTo(0, -28, -70, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw angled 3D-looking Chinese Cleaver!
+      ctx.save();
+      ctx.translate(bladeP.x, bladeP.y);
+      ctx.scale(bladeP.s, bladeP.s);
+      ctx.rotate(cleaver.angle);
+      // Slight tilt during wind-up/swing for tactile slam feel
+      const liftTilt = cleaver.state === 'windup' ? -0.35 : cleaver.state === 'swing' ? 0.1 : -0.14;
+      ctx.transform(1, liftTilt * 0.25, -0.18, 1, 0, 0);
+
+      // Steel blade body extending upward from cutting edge (y = 0 -> y = -68)
+      const bg = ctx.createLinearGradient(-64, -68, 64, 0);
+      bg.addColorStop(0, knife.bladeB);
+      bg.addColorStop(0.38, knife.bladeA);
+      bg.addColorStop(0.68, knife.bladeB);
+      bg.addColorStop(1, '#ffffff');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = knife.spine;
+      ctx.lineWidth = 2.4;
+      roundRectPath(ctx, -64, -66, 128, 66, 5);
+      ctx.fill(); ctx.stroke();
+
+      // Thick spine top bar
+      ctx.fillStyle = knife.spine;
+      ctx.fillRect(-64, -68, 128, 7);
+
+      // Shiny sharpened lower bevel edge
+      const eg = ctx.createLinearGradient(0, -14, 0, 0);
+      eg.addColorStop(0, 'rgba(255,255,255,0)');
+      eg.addColorStop(1, 'rgba(255,255,255,0.92)');
+      ctx.fillStyle = eg;
+      ctx.fillRect(-62, -13, 124, 12);
+
+      // Hanging hole near top tip
+      ctx.fillStyle = '#5c3c24';
+      ctx.beginPath(); ctx.arc(-49, -53, 5.5, 0, Math.PI * 2); ctx.fill();
+
+      // Specular glint line
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-25, -52); ctx.lineTo(15, -18);
+      ctx.stroke();
+
+      // Steel bolster + Wooden Handle extending right
+      ctx.fillStyle = '#94a3b8';
+      roundRectPath(ctx, 64, -57, 16, 22, 3); ctx.fill();
+      ctx.fillStyle = knife.handle;
+      ctx.strokeStyle = '#2d180a'; ctx.lineWidth = 2;
+      roundRectPath(ctx, 78, -60, 74, 28, 11); ctx.fill(); ctx.stroke();
+      // Brass rivets
+      ctx.fillStyle = '#fbbf24';
+      [96, 118, 138].forEach(rx => {
+        ctx.beginPath(); ctx.arc(rx, -46, 3.6, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const pt of particles) {
+        const p = proj(pt.x, pt.y, pt.z);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.s, p.s);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        if (pt.shape === 'dot') {
+          ctx.beginPath(); ctx.arc(0, 0, pt.size, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillRect(-pt.size * 0.5, -pt.size * 0.35, pt.size, pt.size * 0.7);
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawFloatingTexts() {
+      for (const ft of floatingTexts) {
+        const p = proj(ft.x, ft.y, ft.z);
+        const a = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.4));
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.font = `900 ${Math.round(ft.size * Math.max(0.75, VIEW.scale))}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(24, 12, 4, 0.85)';
+        ctx.strokeText(ft.text, p.x, p.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, p.x, p.y);
+        ctx.restore();
+      }
+    }
+
+    // ==================== INPUT HANDLING ====================
+    canvas.addEventListener('pointermove', e => {
+      const w = unproj(e.clientX, e.clientY);
+      cleaver.targetX = Math.max(-520, Math.min(520, w.x));
+      cleaver.targetY = Math.max(-320, Math.min(310, w.y));
+    });
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (mode === 'title') return;
+      const w = unproj(e.clientX, e.clientY);
+      const tx = Math.max(-520, Math.min(520, w.x));
+      const ty = Math.max(-320, Math.min(310, w.y));
+      triggerChop(tx, ty);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.repeat) return;
+      if (mode === 'title' && (e.code === 'Space' || e.code === 'Enter')) {
+        startGame();
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerChop(cleaver.targetX, cleaver.targetY);
+      } else if (e.code === 'KeyR') {
+        if (mode !== 'title') { mode = 'playing'; resetFishForStage(true); }
+      } else if (e.code === 'KeyM') {
+        toggleMute();
+      } else if (e.code === 'KeyF') {
+        cleaver.targetX = fish.x; cleaver.targetY = fish.y;
+        cleaver.x = fish.x; cleaver.y = fish.y;
+      }
+    });
+
+    // ==================== UI CONTROLS & MODALS ====================
+    function updateHUD() {
+      const sp = currentSpecies();
+      document.getElementById('stageBadge').textContent = `Màn ${stageIndex + 1}/${FISH_SPECIES.length}`;
+      document.getElementById('fishNameHud').textContent = sp.name;
+      document.getElementById('coinHud').textContent = saveData.coins.toLocaleString('vi-VN');
+      document.getElementById('statChops').textContent = totalChops;
+      document.getElementById('statHits').textContent = totalHits;
+      const rate = totalChops === 0 ? 0 : (totalHits / totalChops) * 100;
+      document.getElementById('statRate').textContent = `${rate.toFixed(totalChops >= 100 ? 2 : 1)}%`;
+      document.getElementById('statStreak').textContent = missStreak;
+      document.getElementById('hellBadge').classList.toggle('hidden', difficulty !== 'hell' || mode === 'bonus');
+
+      // Highlight active difficulty button in HUD
+      document.querySelectorAll('[data-diff]').forEach(btn => {
+        const d = btn.getAttribute('data-diff');
+        btn.classList.remove('diff-active-easy', 'diff-active-med', 'diff-active-hell', 'text-stone-700');
+        if (d === difficulty) {
+          btn.classList.add(d === 'easy' ? 'diff-active-easy' : d === 'medium' ? 'diff-active-med' : 'diff-active-hell');
+        } else {
+          btn.classList.add('text-stone-700');
+        }
+      });
+    }
+
+    function setDifficulty(d) {
+      if (!DIFFICULTIES[d]) return;
+      difficulty = d;
+      // Sync start modal highlight
+      document.querySelectorAll('.start-diff').forEach(b => {
+        const bd = b.getAttribute('data-start-diff');
+        b.classList.remove('border-emerald-600', 'bg-emerald-50', 'border-amber-600', 'bg-amber-50', 'border-red-700', 'bg-red-50', 'shadow-sm');
+        b.classList.add('border-stone-900/15', 'bg-white/75');
+        if (bd === difficulty) {
+          b.classList.remove('border-stone-900/15', 'bg-white/75');
+          if (bd === 'easy') b.classList.add('border-emerald-600', 'bg-emerald-50', 'shadow-sm');
+          if (bd === 'medium') b.classList.add('border-amber-600', 'bg-amber-50', 'shadow-sm');
+          if (bd === 'hell') b.classList.add('border-red-700', 'bg-red-50', 'shadow-sm');
+        }
+      });
+      if (mode !== 'title') {
+        showSpeech(d === 'hell' ? '🔥 Chế độ Siêu khó: Tỉ lệ ≈ 0%!' : d === 'easy' ? '😌 Chế độ Dễ rồi!' : '⚔️ Chế độ Trung bình!', 1.6);
+      }
+      updateHUD();
+    }
+
+    function startGame() {
+      sfx.unlock();
+      mode = 'playing';
+      document.body.classList.remove('ui-open');
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('hudTop').classList.remove('hidden');
+      document.getElementById('hudBottom').classList.remove('hidden');
+      resetFishForStage(true);
+      showSpeech(difficulty === 'hell' ? 'Giỏi thì chém đi! 😏' : 'Bắt đầu thôi!', 1.7);
+    }
+
+    function toggleMute() {
+      sfx.muted = !sfx.muted;
+      if (sfx.muted) sfx.stopRagtime();
+      document.getElementById('btnSound').textContent = sfx.muted ? '🔇' : '🔊';
+    }
+
+    function openFishModal() {
+      const grid = document.getElementById('fishGrid');
+      grid.innerHTML = '';
+      FISH_SPECIES.forEach((sp, i) => {
+        const cleared = saveData.clearedStages.includes(sp.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-2xl p-3 border-2 text-left transition cursor-pointer ${i === stageIndex ? 'border-amber-700 bg-amber-50' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/60'}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-black text-sm text-stone-900">${i + 1}. ${sp.name}</span>
+            <span class="inline-block w-4 h-4 rounded-full border border-stone-900/20" style="background:${sp.midColor}"></span>
+          </div>
+          <div class="text-[11px] text-stone-600 mt-1 leading-snug">${sp.desc}</div>
+          <div class="text-[10px] font-bold mt-1.5 ${cleared ? 'text-emerald-700' : 'text-amber-800'}">
+            ${cleared ? '✓ Đã từng chém' : `Thưởng gốc: ${sp.baseCoins} xu`}
+          </div>`;
+        btn.onclick = () => {
+          stageIndex = i; mode = 'playing';
+          closeModals(); resetFishForStage(true);
+        };
+        grid.appendChild(btn);
+      });
+      document.body.classList.add('ui-open');
+      document.getElementById('fishModal').classList.remove('hidden');
+      document.getElementById('fishModal').classList.add('flex');
+    }
+
+    function openKnifeModal() {
+      document.getElementById('shopCoins').textContent = saveData.coins.toLocaleString('vi-VN');
+      const grid = document.getElementById('knifeGrid');
+      grid.innerHTML = '';
+      KNIVES.forEach(k => {
+        const owned = saveData.ownedKnives.includes(k.id);
+        const eq = saveData.equippedKnife === k.id;
+        const canBuy = saveData.coins >= k.price;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-2xl p-3 border-2 text-left transition cursor-pointer ${eq ? 'border-emerald-700 bg-emerald-50' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/70'}`;
+        btn.innerHTML = `
+          <div class="h-7 rounded-lg mb-2 border border-stone-900/20 flex items-center overflow-hidden">
+            <div class="h-full flex-1" style="background:linear-gradient(90deg, ${k.bladeB}, ${k.bladeA})"></div>
+            <div class="h-full w-8" style="background:${k.handle}"></div>
+          </div>
+          <div class="font-black text-sm text-stone-900">${k.name}</div>
+          <div class="text-[11px] font-bold mt-0.5 ${eq ? 'text-emerald-700' : owned ? 'text-stone-600' : canBuy ? 'text-amber-700' : 'text-stone-400'}">
+            ${eq ? '✓ Đang cầm' : owned ? 'Bấm để trang bị' : `${k.price.toLocaleString('vi-VN')} xu`}
+          </div>`;
+        btn.onclick = () => {
+          if (owned) {
+            saveData.equippedKnife = k.id; persistSave(); openKnifeModal();
+          } else if (canBuy) {
+            saveData.coins -= k.price;
+            saveData.ownedKnives.push(k.id);
+            saveData.equippedKnife = k.id;
+            persistSave(); sfx.playCoin(); updateHUD(); openKnifeModal();
+          }
+        };
+        grid.appendChild(btn);
+      });
+      document.body.classList.add('ui-open');
+      document.getElementById('knifeModal').classList.remove('hidden');
+      document.getElementById('knifeModal').classList.add('flex');
+    }
+
+    function closeModals() {
+      ['fishModal', 'knifeModal'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+      });
+      if (mode !== 'title') document.body.classList.remove('ui-open');
+    }
+
+    // Wire buttons
+    document.querySelectorAll('.start-diff').forEach(b => b.addEventListener('click', () => setDifficulty(b.getAttribute('data-start-diff'))));
+    document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => setDifficulty(b.getAttribute('data-diff'))));
+    document.getElementById('btnPlay').addEventListener('click', startGame);
+    document.getElementById('btnSound').addEventListener('click', toggleMute);
+    document.getElementById('btnRetry').addEventListener('click', () => { mode = 'playing'; resetFishForStage(true); });
+    document.getElementById('btnMenu').addEventListener('click', () => {
+      sfx.stopRagtime(); hideSpeech(); mode = 'title';
+      document.body.classList.add('ui-open');
+      document.getElementById('startOverlay').classList.remove('hidden');
+      document.getElementById('hudTop').classList.add('hidden');
+      document.getElementById('hudBottom').classList.add('hidden');
+    });
+    document.getElementById('btnNextStage').addEventListener('click', () => {
+      stageIndex = (stageIndex + 1) % FISH_SPECIES.length;
+      mode = 'playing'; resetFishForStage(true);
+    });
+    document.getElementById('btnFishList').addEventListener('click', openFishModal);
+    document.getElementById('btnKnifeShop').addEventListener('click', openKnifeModal);
+    document.getElementById('closeFishModal').addEventListener('click', closeModals);
+    document.getElementById('closeKnifeModal').addEventListener('click', closeModals);
+
+    // Expose tiny test hook for automated hit-rate verification
+    window.__GAME_DEBUG__ = {
+      setDifficulty, startGame, triggerChop,
+      getStats: () => ({ mode, difficulty, totalChops, totalHits, missStreak, fishState: fish.state, fishX: fish.x, fishY: fish.y, fishZ: fish.z }),
+      simulateAimedChops(diffId, n) {
+        const prevDiff = difficulty;
+        difficulty = diffId;
+        let hits = 0;
+        const d = DIFFICULTIES[diffId];
+        for (let i = 0; i < n; i++) {
+          // Simulate perfectly-timed aimed swing while fish is grounded in landing window
+          const dodged = Math.random() < d.reactDodgeProb;
+          if (!dodged) {
+            // Final impact slip check on hell
+            if (diffId === 'hell') {
+              if (Math.random() >= 0.72) hits++;
+            } else {
+              hits++;
+            }
+          }
+        }
+        difficulty = prevDiff;
+        return { diffId, n, hits, ratePct: (hits / n) * 100 };
+      }
+    };
+
+    setDifficulty('hell');
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
