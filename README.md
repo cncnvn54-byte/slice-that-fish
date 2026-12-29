@@ -3,9 +3,8 @@
 Game chém cá phản xạ trên bàn thớt gỗ lấy cảm hứng từ **Slice That Fish!**, chơi trực tiếp trên trình duyệt (máy tính & điện thoại).
 
 ## Chế độ độ khó
-- **Dễ**: Đuôi có vòng xanh báo nhịp rõ (~86% trúng khi canh lúc đáp).
-- **Trung bình**: Có giả chết phơi bụng, nảy 2 nhịp (~44% trúng khi canh lúc đáp).
-- **Siêu khó**: AI né dao "bản năng vô cực" — tỉ lệ trúng **~0.09%** (~1/1.100 nhát). Hụt 12 phát nhận `+2 xu an ủi`!
+- **Trung bình**: Cá nhảy nhanh, hay nảy 2 nhịp và giả chết phơi bụng.
+- **Siêu khó**: Phản xạ gắt, cực troll. Cứ hụt 12 phát nhận `+2 xu an ủi`!
 
 ## Điều khiển
 - **Chuột / Chạm màn hình / `Space`**: Chém
