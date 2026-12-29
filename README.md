@@ -5,6 +5,7 @@ Game chém cá phản xạ trên bàn thớt gỗ lấy cảm hứng từ **Slic
 ## Chế độ độ khó
 - **Dễ**
 - **Trung bình**
+- **Trung bình khó**
 - **Siêu khó**
 
 ## Điều khiển
@@ -15,8 +16,8 @@ Game chém cá phản xạ trên bàn thớt gỗ lấy cảm hứng từ **Slic
 - **`M`**: Bật/tắt âm thanh
 
 ## Tính năng
-- Thớt gỗ butcher-block khổ rộng có rãnh hứng nước & lưu vết dao khắc vĩnh viễn
-- 8 loài cá (Cá Bạc, Cá Vây Đỏ, Cá Vàng, Cá Lóc, Cá Cầu Vồng, Cá Chạch, Cá Nóc, Cá Trê)
-- Đạo cụ bếp tương tác: đĩa sứ xanh trắng, chén nước tương, đĩa chanh, đũa tre, cà chua, ớt, hành lá, tỏi
+- Thớt gỗ sồi nguyên thanh khổ rộng có vân gỗ tự nhiên, chốt đồng, rãnh hứng nước & lưu vết dao khắc vĩnh viễn
+- 8 loài cá (Cá Bạc, Cá Vây Đỏ, Cá Vàng, Cá Lóc, Cá Cầu Vồng, Cá Chạch, Cá Nóc, Cá Trê) với **6 hiệu ứng né mượt** (lộn nhào, lách trượt, cú lừa, rụt đuôi, bật 2 nhịp, xoay lốc)
+- Đạo cụ bếp tương tác: khăn vải lanh sọc tua rua, đĩa sứ xanh trắng, chén nước tương có gợn sóng, đĩa chanh, nửa quả chanh tươi, rau thơm, chén muối, đũa tre, cà chua, ớt, hành lá, tỏi, hạt tiêu xanh/đen
 - 3 màn biểu diễn troll (chắp vây cảm ơn, mặc váy đỏ nhảy Ragtime, đeo kính râm cà khịa)
-- Kho 6 mẫu dao mở khóa bằng xu
+- Kho 6 mẫu dao thép Damascus mở khóa bằng xu
