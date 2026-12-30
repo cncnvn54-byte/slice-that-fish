@@ -73,7 +73,27 @@
       0% { opacity: 0; transform: scale(0.92) translateY(8px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
+    @keyframes lockShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
     .pop-in { animation: popIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+    .lock-shake { animation: lockShake 0.34s ease; }
+    .btn-surrender {
+      background: linear-gradient(180deg, rgba(254, 242, 242, 0.96), rgba(254, 226, 226, 0.94));
+      border: 1.5px solid rgba(185, 28, 28, 0.42);
+      color: #991b1b;
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-surrender:hover {
+      background: linear-gradient(180deg, #dc2626, #b91c1c);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(185, 28, 28, 0.38);
+    }
+    .btn-surrender:active { transform: scale(0.96); }
   </style>
 </head>
 <body class="ui-open">
@@ -93,12 +113,28 @@
       </div>
     </div>
 
-    <!-- Center: Live Difficulty Switcher (4 modes) -->
-    <div class="wood-pill rounded-xl p-1 flex items-center gap-1 pointer-events-auto">
-      <button type="button" data-diff="easy" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold text-stone-700 cursor-pointer">Dễ</button>
-      <button type="button" data-diff="medium" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold text-stone-700 cursor-pointer">TB</button>
-      <button type="button" data-diff="hard" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold text-stone-700 cursor-pointer">TB Khó</button>
-      <button type="button" data-diff="hell" class="diff-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold text-stone-700 cursor-pointer">Siêu khó</button>
+    <!-- Center: Locked Mode Badge + Live Stopwatch Timer + Surrender -->
+    <div id="lockedBar" class="wood-pill rounded-xl px-1.5 py-1 flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <button id="lockedDiffBadge" type="button" title="Chế độ đang khóa — Ấn Đầu hàng để đổi" class="diff-active-hell px-2.5 sm:px-3 py-1 rounded-lg text-xs font-black flex items-center gap-1 cursor-pointer transition">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <span id="lockedDiffText">Siêu khó</span>
+      </button>
+      <div class="w-px h-5 bg-amber-900/20"></div>
+      <div class="flex items-center gap-1 px-1 text-xs sm:text-sm font-black tabular-nums text-stone-900" title="Thời gian chơi của lượt này">
+        <svg class="w-3.5 h-3.5 text-amber-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/>
+        </svg>
+        <span id="runTimerHud">00:00.0</span>
+      </div>
+      <div class="w-px h-5 bg-amber-900/20"></div>
+      <button id="btnSurrender" type="button" title="Đầu hàng để đổi chế độ khác" class="btn-surrender px-2.5 py-1 rounded-lg text-xs font-black flex items-center gap-1 cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>
+        </svg>
+        <span>Đầu hàng</span>
+      </button>
     </div>
 
     <!-- Right: Action Buttons including Rotate Screen -->
@@ -119,7 +155,7 @@
       </button>
       <button id="btnSound" type="button" title="Âm thanh (M)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">🔊</button>
       <button id="btnRetry" type="button" title="Chơi lại màn (R)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">↺</button>
-      <button id="btnMenu" type="button" title="Về màn hình chính" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">≡</button>
+      <button id="btnMenu" type="button" title="Đầu hàng / Đổi chế độ" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer">≡</button>
     </div>
   </div>
 
@@ -250,11 +286,62 @@
     </div>
   </div>
 
-  <!-- Stage Victory Toast / Banner -->
+  <!-- Surrender Confirmation Modal -->
+  <div id="surrenderModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/50 backdrop-blur-[3px]">
+    <div class="wood-pill pop-in rounded-3xl p-5 sm:p-6 max-w-sm w-full text-center space-y-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-red-100 border border-red-300 text-red-700 mx-auto">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>
+          </svg>
+        </div>
+        <h2 class="text-xl font-black text-stone-900">Đầu hàng thật hả?</h2>
+        <p id="surrenderTaunt" class="text-xs sm:text-sm text-stone-600 font-medium leading-snug"></p>
+      </div>
+
+      <div class="rounded-2xl bg-amber-100/70 border border-amber-900/15 p-3 space-y-2 text-xs tabular-nums">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-stone-600">Chế độ đang khóa</span>
+          <span id="surrenderDiffBadge" class="diff-active-hell px-2 py-0.5 rounded-md text-[11px] font-black">Siêu khó</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-stone-600">Thời gian đã chơi</span>
+          <span id="surrenderTime" class="font-black text-stone-900">00:00.0</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-stone-600">Chém / Trúng</span>
+          <span id="surrenderChops" class="font-black text-stone-900">0 / 0</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-stone-600">Chuỗi hụt</span>
+          <span id="surrenderStreak" class="font-black text-amber-800">0</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnCancelSurrender" type="button" class="rounded-2xl py-2.5 px-3 text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-800 shadow-sm cursor-pointer transition">
+          Chém tiếp!
+        </button>
+        <button id="btnConfirmSurrender" type="button" class="rounded-2xl py-2.5 px-3 text-sm font-black bg-red-600 hover:bg-red-700 text-white border border-red-800 shadow-sm cursor-pointer transition">
+          Đầu hàng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Victory Proof Banner -->
   <div id="victoryBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-none">
-    <div class="wood-dark pop-in rounded-2xl px-5 py-3 text-center space-y-0.5">
+    <div class="wood-dark pop-in rounded-2xl px-5 py-3 text-center space-y-1">
+      <div class="flex items-center justify-center gap-1.5">
+        <span id="victoryDiffBadge" class="diff-active-hell px-2 py-0.5 rounded-md text-[11px] font-black tracking-wide inline-flex items-center gap-1">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          <span id="victoryDiffText">SIÊU KHÓ · KHÓA TỪ ĐẦU</span>
+        </span>
+      </div>
       <div id="victoryTitle" class="text-lg sm:text-xl font-black text-amber-300">CHÉM TRÚNG RỒI!</div>
-      <div id="victorySub" class="text-xs font-semibold text-amber-50/90"></div>
+      <div id="victorySub" class="text-xs font-semibold text-amber-50/95 tabular-nums"></div>
     </div>
   </div>
 
@@ -1250,11 +1337,16 @@
     // ==================== GAME STATE ====================
     let mode = 'title'; // 'title' | 'playing' | 'bonus'
     let difficulty = 'hell';
+    let runLocked = false;
+    let lockedDiff = 'hell';
     let stageIndex = 0;
     let totalChops = 0;
     let totalHits = 0;
+    let stageChops = 0;
     let missStreak = 0;
     let stageStartTime = 0;
+    let runStartTime = 0;
+    let lastSliceTotalSec = 0;
     let bonusTimeLeft = 0;
     let time = 0;
     let shakeAmt = 0;
@@ -1368,8 +1460,21 @@
       halves: [],
     };
 
+    function formatTimer(sec) {
+      const s = Math.max(0, sec);
+      const mins = Math.floor(s / 60);
+      const rem = s - mins * 60;
+      const whole = Math.floor(rem);
+      const tenth = Math.floor((rem - whole) * 10);
+      if (mins >= 60) {
+        const hrs = Math.floor(mins / 60);
+        const mRem = mins % 60;
+        return `${String(hrs).padStart(2, '0')}:${String(mRem).padStart(2, '0')}:${String(whole).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
+    }
     function currentSpecies() { return FISH_SPECIES[stageIndex]; }
-    function currentDiff() { return DIFFICULTIES[difficulty]; }
+    function currentDiff() { return DIFFICULTIES[runLocked ? lockedDiff : difficulty]; }
     function currentKnife() {
       return KNIVES.find(k => k.id === saveData.equippedKnife) || KNIVES[0];
     }
@@ -1393,7 +1498,7 @@
       fish.puffScale = 1; fish.eyePanic = 0; fish.tailSlapAlpha = 0;
       fish.halves = [];
       fishGhosts.length = 0; fishTrail.length = 0;
-      missStreak = 0;
+      stageChops = 0;
       stageStartTime = performance.now();
       bonusTimeLeft = 0;
       if (clearBoard) {
@@ -1801,6 +1906,7 @@
       }
 
       totalChops++;
+      stageChops++;
       const sp = currentSpecies();
       const diff = currentDiff();
       const hitProp = checkPropHits(kx, ky);
@@ -1914,7 +2020,9 @@
       totalHits++;
       const sp = currentSpecies();
       const diff = currentDiff();
-      const elapsedSec = (performance.now() - stageStartTime) / 1000;
+      const nowMs = performance.now();
+      const elapsedSec = (nowMs - stageStartTime) / 1000;
+      lastSliceTotalSec = runStartTime > 0 ? (nowMs - runStartTime) / 1000 : elapsedSec;
       const speedBonus = elapsedSec < 6 ? 2.5 : (elapsedSec < 12 ? 1.5 : 1.0);
       const reward = Math.round(sp.baseCoins * diff.coinMult * speedBonus);
       saveData.coins += reward;
@@ -1944,10 +2052,15 @@
       mode = 'bonus';
       bonusTimeLeft = 5.0;
       const banner = document.getElementById('victoryBanner');
+      const vBadge = document.getElementById('victoryDiffBadge');
+      vBadge.classList.remove('diff-active-easy', 'diff-active-med', 'diff-active-hard', 'diff-active-hell');
+      vBadge.classList.add(diffClass(diff.id));
+      document.getElementById('victoryDiffText').textContent = `${diff.label.toUpperCase()} · KHÓA TỪ ĐẦU`;
       document.getElementById('victoryTitle').textContent =
         diff.id === 'hell' ? 'KỲ TÍCH KHÔNG TƯỞNG!!' : 'CHÉM TRÚNG RỒI!';
       document.getElementById('victorySub').textContent =
-        `+${reward} xu · Sau ${missStreak + 1} nhát (${elapsedSec.toFixed(1)}s)`;
+        `+${reward} xu · ${stageChops} nhát (${elapsedSec.toFixed(1)}s) · Tổng ${formatTimer(lastSliceTotalSec)}`;
+      missStreak = 0;
       banner.classList.remove('hidden');
       document.getElementById('bonusControls').classList.remove('hidden');
       updateHUD();
@@ -1974,6 +2087,12 @@
       if (speechTimer > 0) {
         speechTimer -= dt;
         if (speechTimer <= 0) hideSpeech();
+      }
+
+      if (runLocked && mode === 'playing' && runStartTime > 0) {
+        document.getElementById('runTimerHud').textContent = formatTimer((performance.now() - runStartTime) / 1000);
+      } else if (runLocked && mode === 'bonus') {
+        document.getElementById('runTimerHud').textContent = formatTimer(lastSliceTotalSec);
       }
 
       if (mode === 'bonus') {
@@ -3976,6 +4095,8 @@
     });
     window.addEventListener('keydown', e => {
       if (e.repeat) return;
+      if (e.code === 'Escape') { if (isAnyModalOpen()) closeModals(); return; }
+      if (isAnyModalOpen()) return;
       if (mode === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
       if (e.code === 'Space') { e.preventDefault(); triggerChop(cleaver.targetX, cleaver.targetY); }
       else if (e.code === 'KeyR') { if (mode !== 'title') { mode = 'playing'; resetFishForStage(true); } }
@@ -3985,8 +4106,27 @@
     });
 
     // ==================== UI CONTROLS & MODALS ====================
+    function diffClass(id) {
+      return id === 'easy' ? 'diff-active-easy'
+        : id === 'medium' ? 'diff-active-med'
+        : id === 'hard' ? 'diff-active-hard'
+        : 'diff-active-hell';
+    }
+
+    function isAnyModalOpen() {
+      return ['fishModal', 'knifeModal', 'surrenderModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+    }
+
+    function triggerLockShake() {
+      const bar = document.getElementById('lockedBar');
+      bar.classList.remove('lock-shake');
+      void bar.offsetWidth;
+      bar.classList.add('lock-shake');
+    }
+
     function updateHUD() {
       const sp = currentSpecies();
+      const diff = currentDiff();
       document.getElementById('stageBadge').textContent = `Màn ${stageIndex + 1}/${FISH_SPECIES.length}`;
       document.getElementById('fishNameHud').textContent = sp.name;
       document.getElementById('coinHud').textContent = saveData.coins.toLocaleString('vi-VN');
@@ -3996,24 +4136,22 @@
       document.getElementById('statRate').textContent = `${rate.toFixed(totalChops >= 100 ? 2 : 1)}%`;
       document.getElementById('statStreak').textContent = missStreak;
 
-      document.querySelectorAll('[data-diff]').forEach(btn => {
-        const d = btn.getAttribute('data-diff');
-        btn.classList.remove('diff-active-easy', 'diff-active-med', 'diff-active-hard', 'diff-active-hell', 'text-stone-700');
-        if (d === difficulty) {
-          btn.classList.add(
-            d === 'easy' ? 'diff-active-easy'
-              : d === 'medium' ? 'diff-active-med'
-              : d === 'hard' ? 'diff-active-hard'
-              : 'diff-active-hell'
-          );
-        } else {
-          btn.classList.add('text-stone-700');
-        }
-      });
+      const lBadge = document.getElementById('lockedDiffBadge');
+      lBadge.classList.remove('diff-active-easy', 'diff-active-med', 'diff-active-hard', 'diff-active-hell');
+      lBadge.classList.add(diffClass(diff.id));
+      document.getElementById('lockedDiffText').textContent = diff.id === 'hard' ? 'TB Khó' : diff.label;
+      if (!runLocked) {
+        document.getElementById('runTimerHud').textContent = '00:00.0';
+      }
     }
 
     function setDifficulty(d) {
-      if (!DIFFICULTIES[d]) return;
+      if (!DIFFICULTIES[d]) return false;
+      if (runLocked) {
+        showSpeech('🔒 Đang khóa chế độ! Ấn Đầu hàng mới đổi được!', 1.8);
+        triggerLockShake();
+        return false;
+      }
       difficulty = d;
       document.querySelectorAll('.start-diff').forEach(b => {
         const bd = b.getAttribute('data-start-diff');
@@ -4027,27 +4165,67 @@
           if (bd === 'hell') b.classList.add('border-red-700', 'bg-red-50', 'shadow-sm');
         }
       });
-      if (mode !== 'title') {
-        showSpeech(
-          d === 'hell' ? '🔥 Siêu khó! Nhào vô đi!'
-            : d === 'hard' ? '⚡ Trung bình khó! Căng lắm nha!'
-            : d === 'medium' ? '⚔️ Chế độ Trung bình!'
-            : '😌 Chế độ Dễ!',
-          1.5
-        );
-      }
       updateHUD();
+      return true;
     }
 
     function startGame() {
       sfx.unlock();
+      lockedDiff = difficulty;
+      runLocked = true;
+      totalChops = 0;
+      totalHits = 0;
+      missStreak = 0;
+      lastSliceTotalSec = 0;
+      runStartTime = performance.now();
       mode = 'playing';
+      closeModals();
       document.body.classList.remove('ui-open');
       document.getElementById('startOverlay').classList.add('hidden');
       document.getElementById('hudTop').classList.remove('hidden');
       document.getElementById('hudBottom').classList.remove('hidden');
       resetFishForStage(true);
-      showSpeech(difficulty === 'hell' ? 'Giỏi thì chém đi! 😏' : difficulty === 'hard' ? 'Khó đó, coi chừng hụt! 😤' : 'Bắt đầu thôi!', 1.6);
+      showSpeech(lockedDiff === 'hell' ? '🔒 Đã khóa Siêu khó! Giỏi thì chém đi! 😏' : lockedDiff === 'hard' ? '🔒 Đã khóa TB Khó! Coi chừng hụt! 😤' : `🔒 Đã khóa ${currentDiff().label}! Bắt đầu!`, 1.8);
+    }
+
+    function openSurrenderModal() {
+      if (!runLocked && mode === 'title') return;
+      const diff = currentDiff();
+      const elapsed = mode === 'bonus' ? lastSliceTotalSec : (runStartTime > 0 ? (performance.now() - runStartTime) / 1000 : 0);
+      const sBadge = document.getElementById('surrenderDiffBadge');
+      sBadge.classList.remove('diff-active-easy', 'diff-active-med', 'diff-active-hard', 'diff-active-hell');
+      sBadge.classList.add(diffClass(diff.id));
+      sBadge.textContent = `🔒 ${diff.label}`;
+      document.getElementById('surrenderTime').textContent = formatTimer(elapsed);
+      document.getElementById('surrenderChops').textContent = `${totalChops} / ${totalHits}`;
+      document.getElementById('surrenderStreak').textContent = missStreak;
+      document.getElementById('surrenderTaunt').textContent = totalHits === 0
+        ? 'Chưa chém trúng con nào đã xin tha rồi hả? Đầu hàng là phải tính giờ lại từ đầu đó!'
+        : 'Đầu hàng sẽ mở khóa để chọn chế độ khác, nhưng lượt chơi & đồng hồ sẽ reset về 0.';
+      document.body.classList.add('ui-open');
+      document.getElementById('surrenderModal').classList.remove('hidden');
+      document.getElementById('surrenderModal').classList.add('flex');
+    }
+
+    function surrenderRun() {
+      sfx.stopRagtime();
+      hideSpeech();
+      runLocked = false;
+      runStartTime = 0;
+      lastSliceTotalSec = 0;
+      totalChops = 0;
+      totalHits = 0;
+      stageChops = 0;
+      missStreak = 0;
+      mode = 'title';
+      closeModals();
+      document.body.classList.add('ui-open');
+      document.getElementById('victoryBanner').classList.add('hidden');
+      document.getElementById('bonusControls').classList.add('hidden');
+      document.getElementById('hudTop').classList.add('hidden');
+      document.getElementById('hudBottom').classList.add('hidden');
+      document.getElementById('startOverlay').classList.remove('hidden');
+      setDifficulty(lockedDiff);
     }
 
     function toggleMute() {
@@ -4116,7 +4294,7 @@
     }
 
     function closeModals() {
-      ['fishModal', 'knifeModal'].forEach(id => {
+      ['fishModal', 'knifeModal', 'surrenderModal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
         document.getElementById(id).classList.remove('flex');
       });
@@ -4125,19 +4303,19 @@
 
     // Wire events
     document.querySelectorAll('.start-diff').forEach(b => b.addEventListener('click', () => setDifficulty(b.getAttribute('data-start-diff'))));
-    document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => setDifficulty(b.getAttribute('data-diff'))));
+    document.getElementById('lockedDiffBadge').addEventListener('click', () => {
+      showSpeech('🔒 Đang khóa chế độ! Ấn Đầu hàng mới đổi được!', 1.8);
+      triggerLockShake();
+    });
+    document.getElementById('btnSurrender').addEventListener('click', openSurrenderModal);
+    document.getElementById('btnCancelSurrender').addEventListener('click', closeModals);
+    document.getElementById('btnConfirmSurrender').addEventListener('click', surrenderRun);
     document.getElementById('btnPlay').addEventListener('click', startGame);
     document.getElementById('btnRotate').addEventListener('click', toggleRotate);
     document.getElementById('btnRotateStart').addEventListener('click', toggleRotate);
     document.getElementById('btnSound').addEventListener('click', toggleMute);
     document.getElementById('btnRetry').addEventListener('click', () => { mode = 'playing'; resetFishForStage(true); });
-    document.getElementById('btnMenu').addEventListener('click', () => {
-      sfx.stopRagtime(); hideSpeech(); mode = 'title';
-      document.body.classList.add('ui-open');
-      document.getElementById('startOverlay').classList.remove('hidden');
-      document.getElementById('hudTop').classList.add('hidden');
-      document.getElementById('hudBottom').classList.add('hidden');
-    });
+    document.getElementById('btnMenu').addEventListener('click', openSurrenderModal);
     document.getElementById('btnNextStage').addEventListener('click', () => {
       stageIndex = (stageIndex + 1) % FISH_SPECIES.length;
       mode = 'playing'; resetFishForStage(true);
@@ -4148,9 +4326,15 @@
     document.getElementById('closeKnifeModal').addEventListener('click', closeModals);
 
     window.__GAME_DEBUG__ = {
-      setDifficulty, startGame, triggerChop, toggleRotate,
+      setDifficulty, startGame, triggerChop, toggleRotate, surrenderRun, openSurrenderModal,
       isRotated: () => rotated,
-      getStats: () => ({ mode, difficulty, totalChops, totalHits, missStreak, fishState: fish.state, fishX: fish.x, fishY: fish.y, fishZ: fish.z, boardW: BOARD.w, boardH: BOARD.h }),
+      isLocked: () => runLocked,
+      getStats: () => ({
+        mode, difficulty, lockedDiff, runLocked,
+        runElapsedSec: runLocked ? (mode === 'bonus' ? lastSliceTotalSec : (performance.now() - runStartTime) / 1000) : 0,
+        totalChops, totalHits, stageChops, missStreak,
+        fishState: fish.state, fishX: fish.x, fishY: fish.y, fishZ: fish.z, boardW: BOARD.w, boardH: BOARD.h,
+      }),
     };
 
     setDifficulty('hell');
