@@ -2809,7 +2809,7 @@
 
         // Clamp safely on cutting board during all frames
         const spCur = currentSpecies();
-        const cl = clampBoard(fish.x, fish.y, spCur.isBoss ? 235 : 172, spCur.isBoss ? 175 : 140);
+        const cl = clampBoard(fish.x, fish.y, spCur.isBoss ? 195 : 148, spCur.isBoss ? 140 : 112);
         fish.x = cl.x; fish.y = cl.y;
 
         if (t >= 1) {
