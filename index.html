@@ -137,15 +137,26 @@
       </button>
     </div>
 
-    <!-- Right: Action Buttons including Rotate Screen -->
+    <!-- Right: Action Buttons including Pan Toggle, Skill, Fish, Knife, Rotate -->
     <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btnPanMode" type="button" title="Bật/tắt kéo lia camera bằng chạm / chuột trái (P)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
+        <svg class="w-4 h-4 text-amber-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><path d="M2 12h20"/><path d="M12 2v20"/>
+        </svg>
+        <span class="hidden sm:inline">Lia</span>
+      </button>
+      <button id="btnSkillShop" type="button" title="Nâng cấp hồi dao nhanh (U)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
+        <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+        <span class="hidden sm:inline">Kỹ năng</span>
+        <span id="skillLvBadge" class="text-[10px] font-black px-1 py-0.2 rounded bg-amber-200/90 text-amber-950">0</span>
+      </button>
       <button id="btnRotate" type="button" title="Xoay màn hình 90° (Q)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>
         </svg>
         <span id="rotateLabel" class="hidden sm:inline">Xoay</span>
       </button>
-      <button id="btnFishList" type="button" title="Chọn cá" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
+      <button id="btnFishList" type="button" title="Chọn cá / Boss" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
         <svg class="w-4 h-4 text-sky-800" viewBox="0 0 24 24" fill="currentColor"><path d="M12 7c4.2 0 7.7 2.2 9.5 5-1.8 2.8-5.3 5-9.5 5-2.8 0-5.4-1-7.3-2.5L2 16V8l2.7 1.5C6.6 8 9.2 7 12 7zm4 4a1.2 1.2 0 100 2.4A1.2 1.2 0 0016 11z"/></svg>
         <span class="hidden sm:inline">Cá</span>
       </button>
@@ -190,7 +201,7 @@
         <button id="btnNextStage" type="button" class="btn-primary rounded-xl px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Màn tiếp →</button>
       </div>
       <div id="hintPill" class="hidden lg:flex wood-pill rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-stone-700">
-        Chuột / Space: Chém · WASD / Chuột phải: Lia cam · C: Giữa cam · Q: Xoay · F: Tìm cá
+        Chuột / Space: Chém · WASD / Chuột phải / Bấm bản đồ: Tự lia cam · C: Giữa · F: Tìm cá · U: Kỹ năng
       </div>
     </div>
   </div>
@@ -244,27 +255,72 @@
         Cầm dao lên thớt!
       </button>
 
-      <div class="flex items-center justify-center gap-3 text-xs font-semibold text-stone-600">
-        <span>24 loài cá</span>
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-stone-600">
+        <span>Map ×4 tự lia</span>
         <span>·</span>
-        <span>10 dao VFX miễn phí</span>
+        <span>5 Boss Siêu khó</span>
         <span>·</span>
-        <span>Lia camera</span>
+        <span>10 dao VFX free</span>
+        <span>·</span>
+        <span>32 MB HD</span>
       </div>
     </div>
   </div>
 
-  <!-- Fish Selector Modal -->
+  <!-- Fish / Boss Selector Modal -->
   <div id="fishModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-[2px]">
     <div class="wood-pill pop-in rounded-3xl p-5 max-w-2xl w-full space-y-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-black text-stone-900">Chọn Cá Lên Thớt (24 Cấp Độ)</h2>
-          <p class="text-xs text-stone-600">Cấp 1 là mức gốc, càng lên cấp cá càng né gắt hơn</p>
+          <h2 id="fishModalTitle" class="text-lg font-black text-stone-900">Chọn Cá Lên Thớt (24 Cấp Độ)</h2>
+          <p id="fishModalSub" class="text-xs text-stone-600">Cấp 1 là mức gốc, càng lên cấp cá càng né gắt hơn</p>
         </div>
         <button id="closeFishModal" type="button" class="w-8 h-8 rounded-full bg-stone-900/10 font-bold hover:bg-stone-900/20 cursor-pointer">✕</button>
       </div>
       <div id="fishGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Chop Recovery Skill Upgrade Modal -->
+  <div id="skillModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-[2px]">
+    <div class="wood-pill pop-in rounded-3xl p-5 max-w-md w-full space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-stone-900">⚡ Kỹ Năng Hồi Dao</h2>
+          <p class="text-xs text-stone-600">Dùng vàng để rút ngắn thời gian hồi & giảm khựng khi chém</p>
+        </div>
+        <button id="closeSkillModal" type="button" class="w-8 h-8 rounded-full bg-stone-900/10 font-bold hover:bg-stone-900/20 cursor-pointer">✕</button>
+      </div>
+
+      <div class="rounded-2xl bg-amber-100/80 border border-amber-900/20 p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs font-extrabold">
+          <span class="text-stone-700">Cấp hiện tại</span>
+          <span id="skillCurrentLv" class="px-2 py-0.5 rounded-lg bg-amber-700 text-white font-black">Cấp 0</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-amber-950/15 overflow-hidden border border-amber-900/15">
+          <div id="skillProgressBar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
+          <div class="rounded-xl bg-white/75 p-2.5 border border-amber-900/10">
+            <div class="text-[10px] font-bold uppercase text-stone-500">Hồi dao</div>
+            <div id="skillRecoverStat" class="font-black text-stone-900 mt-0.5">140 ms</div>
+          </div>
+          <div class="rounded-xl bg-white/75 p-2.5 border border-amber-900/10">
+            <div class="text-[10px] font-bold uppercase text-stone-500">Độ khựng</div>
+            <div id="skillImpactStat" class="font-black text-stone-900 mt-0.5">42 ms</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs font-bold text-emerald-800 bg-emerald-50/90 border border-emerald-700/20 rounded-xl px-3 py-2">
+          <span>Vàng hiện có</span>
+          <span id="skillCoins" class="font-black tabular-nums text-amber-800">0 xu</span>
+        </div>
+        <div id="skillNextPreview" class="text-[11px] font-semibold text-stone-700 text-center"></div>
+      </div>
+
+      <button id="btnBuySkill" type="button" class="btn-primary w-full rounded-2xl py-3 text-sm font-black tracking-wide cursor-pointer tabular-nums">
+        Nâng cấp · 5.000 xu
+      </button>
+      <p class="text-[11px] text-center text-stone-500">Giá tăng đều: 5.000 → 10.000 → 15.000 → 20.000 → ... (10 dao VFX vẫn miễn phí toàn bộ)</p>
     </div>
   </div>
 
@@ -459,6 +515,55 @@
       { id: 'celestial', name: 'Cá Hoàng Kim', en: 'Celestial', desc: 'Cấp 24 · TRÙM CUỐI! Hào quang thiên giới siêu tốc.', baseCoins: 600, length: 262, width: 70, topColor: '#78350f', midColor: '#facc15', rimColor: '#ffffff', bellyColor: '#fefce8', finColor: '#ea580c', finTip: '#fef08a', stripe: true, trait: 'shades', jumpPower: 730, speed: 1.55, tauntLines: ['ĐỈNH CAO HUYỀN THOẠI!', 'Trùm cuối không ngán ai!', 'Chém được anh là thần!'] },
     ];
 
+    // 5 Monumental Boss Fish exclusively for Siêu khó mode (Boss 5 is untouchable!)
+    const HELL_BOSSES = [
+      {
+        id: 'boss_iron', isBoss: true, bossTier: 1, bossTitle: 'Thiết Giáp Bá Vương',
+        name: 'Thiết Lân Long Ngư', en: 'Ironscale Leviathan',
+        desc: 'BOSS 1/5 · Giáp thép lam khổng lồ, sừng đồng rực sáng, sóng chấn động mạnh.',
+        baseCoins: 420, length: 342, width: 92, topColor: '#0c1b33', midColor: '#1d4ed8', rimColor: '#93c5fd', bellyColor: '#dbeafe',
+        finColor: '#1e3a8a', finTip: '#f59e0b', auraColor: '#38bdf8', glowColor: 'rgba(56,189,248,0.42)', hornColor: '#eab308',
+        crownStyle: 'steel', stripe: true, trait: 'double', jumpPower: 680, speed: 1.18,
+        tauntLines: ['Giáp thép mà dám chém?', 'Đổi dao khác đi con trai!', 'Lệch cả thước rồi!', 'Chào mừng đến địa ngục!']
+      },
+      {
+        id: 'boss_crimson', isBoss: true, bossTier: 2, bossTitle: 'Hỏa Ngục Chi Chủ',
+        name: 'Huyết Diễm Ma Ngư', en: 'Crimson Hellfire Sovereign',
+        desc: 'BOSS 2/5 · Hắc long vảy dung nham, vương miện lửa 3 sừng, hào quang hỏa ngục.',
+        baseCoins: 650, length: 358, width: 98, topColor: '#2a0404', midColor: '#dc2626', rimColor: '#fde047', bellyColor: '#ffedd5',
+        finColor: '#7f1d1d', finTip: '#fb923c', auraColor: '#fb923c', glowColor: 'rgba(249,115,22,0.48)', hornColor: '#fef08a',
+        crownStyle: 'flame', stripe: true, trait: 'fakedead', jumpPower: 710, speed: 1.24,
+        tauntLines: ['Cháy dao bây giờ!', 'Dung nham nuốt chửng!', 'Sát một sợi tóc thôi!', 'Nóng chưa đại ca?']
+      },
+      {
+        id: 'boss_frost', isBoss: true, bossTier: 3, bossTitle: 'Hàn Băng Thiên Đế',
+        name: 'Băng Hải Thiên Vương', en: 'Glacial Tempest Emperor',
+        desc: 'BOSS 3/5 · Thân băng pha lê uy nghi, vương miện tinh thể, gió tuyết bao phủ.',
+        baseCoins: 920, length: 374, width: 102, topColor: '#082f49', midColor: '#06b6d4', rimColor: '#f0f9ff', bellyColor: '#e0f2fe',
+        finColor: '#0e7490', finTip: '#cffafe', auraColor: '#67e8f9', glowColor: 'rgba(103,232,249,0.50)', hornColor: '#e0f2fe',
+        crownStyle: 'crystal', stripe: false, trait: 'slither', jumpPower: 730, speed: 1.28,
+        tauntLines: ['Đóng băng cả thời gian!', 'Lưỡi dao run rồi kìa!', 'Lạnh buốt sống lưng chưa?', 'Chém vào sương thôi!']
+      },
+      {
+        id: 'boss_thunder', isBoss: true, bossTier: 4, bossTitle: 'Lôi Đình Ma Đế',
+        name: 'U Minh Lôi Đế', en: 'Abyssal Thunder Shogun',
+        desc: 'BOSS 4/5 · Lôi thần tử hắc, sừng tướng quân mạ vàng, sấm sét quay quanh thân.',
+        baseCoins: 1350, length: 392, width: 106, topColor: '#120524', midColor: '#6d28d9', rimColor: '#fde047', bellyColor: '#ede9fe',
+        finColor: '#3b0764', finTip: '#facc15', auraColor: '#c084fc', glowColor: 'rgba(192,132,252,0.52)', hornColor: '#facc15',
+        crownStyle: 'shogun', stripe: true, trait: 'diva', jumpPower: 760, speed: 1.34,
+        tauntLines: ['Sấm sét không đợi ai!', 'Nhát vừa rồi chậm lắm!', 'Tử điện hộ thân!', 'Một bước nữa thôi... nhưng hụt!']
+      },
+      {
+        id: 'boss_supreme', isBoss: true, bossTier: 5, bossTitle: 'BẤT KHẢ XÂM PHẠM', unhittable: true,
+        name: 'Chí Tôn Vô Thượng', en: 'Eternal Godfish',
+        desc: 'BOSS CUỐI 5/5 · Thần ngư bất diệt mang hào quang vạn trượng, không ai chạm tới được.',
+        baseCoins: 5000, length: 424, width: 114, topColor: '#451a03', midColor: '#facc15', rimColor: '#ffffff', bellyColor: '#fefce8',
+        finColor: '#b45309', finTip: '#ffffff', auraColor: '#fef08a', glowColor: 'rgba(253,224,71,0.62)', hornColor: '#ffffff',
+        crownStyle: 'divine', stripe: true, trait: 'shades', jumpPower: 790, speed: 1.45,
+        tauntLines: ['PHÀM NHÂN ĐÒI CHÉM THẦN?', 'Vạn năm nữa cũng không chạm!', 'Hư vô hộ thể!', 'Hạ dao trước Chí Tôn à?', 'Đẹp mắt chứ? Chém tiếp đi!']
+      },
+    ];
+
     // 10 Signature VFX Knives — ALL UNLOCKED FREE!
     const KNIVES = [
       { id: 'oldpal', name: 'Dao Phay Cũ', fxName: 'Tia thép', fxType: 'steel', price: 0, bladeA: '#eef2f6', bladeB: '#8a95a5', kurouchi: '#2f3640', spine: '#444d59', handle: '#6c3f22', trail: 'rgba(255,255,255,0.92)' },
@@ -480,6 +585,14 @@
       'Có vẻ hơi khó ha?', 'Gần rồi... nhưng chưa!'
     ];
 
+    // Chop recovery upgrade cost: 5k, 10k, 15k, 20k, ...
+    function skillUpgradeCost(lv = saveData.recoverSkillLevel) {
+      return (lv + 1) * 5000;
+    }
+    function skillRecoverFactor(lv = saveData.recoverSkillLevel) {
+      return Math.pow(0.84, Math.min(Math.max(0, lv), 12));
+    }
+
     // ==================== PERSISTENCE ====================
     const SAVE_KEY = 'slice_that_fish_vn_v1';
     const ALL_KNIFE_IDS = KNIVES.map(k => k.id);
@@ -487,6 +600,7 @@
       coins: 0,
       ownedKnives: [...ALL_KNIFE_IDS],
       equippedKnife: 'chili',
+      recoverSkillLevel: 0,
       bestMissStreak: 0,
       clearedStages: [],
     };
@@ -499,6 +613,7 @@
           saveData.ownedKnives = [...ALL_KNIFE_IDS]; // Always keep all 10 knives FREE & unlocked!
           if (!KNIVES.some(k => k.id === saveData.equippedKnife)) saveData.equippedKnife = 'chili';
           if (!Array.isArray(saveData.clearedStages)) saveData.clearedStages = [];
+          if (!Number.isFinite(saveData.recoverSkillLevel) || saveData.recoverSkillLevel < 0) saveData.recoverSkillLevel = 0;
         }
       }
     } catch (_) {}
@@ -696,14 +811,15 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Colossal restaurant oiled-oak cutting board (pannable camera arena!)
-    const BOARD = { x: -740, y: -340, w: 1480, h: 680, r: 42, thickness: 42 };
-    const CAM_LIMIT = { x: 420, y: 215 };
+    // Colossal 4× restaurant butcher-block cutting board (100% manual camera pan!)
+    const BOARD = { x: -1480, y: -680, w: 2960, h: 1360, r: 64, thickness: 48 };
+    const CAM_LIMIT = { x: 1160, y: 560 };
     const cam = {
       x: 0, y: 0, tx: 0, ty: 0,
       dragging: false, dragSX: 0, dragSY: 0, dragCX: 0, dragCY: 0,
-      manualTimer: 0,
+      minimapDragging: false,
     };
+    let panMode = false; // touch / left-drag pan toggle for mobile & PC convenience
     const panKeys = new Set();
     let rotated = false; // universal 90° clockwise software rotation for PC & mobile PE
 
@@ -727,6 +843,7 @@
       VIEW.effW = rotated ? h : w;
       VIEW.effH = rotated ? w : h;
       const portraitEff = VIEW.effW < VIEW.effH * 0.96;
+      // Keep crisp comfortable zoom so fish & knife stay big while panning across the huge 4× board
       const worldW = portraitEff ? 1480 : 1420;
       const worldH = portraitEff ? 820 : 760;
       VIEW.scale = Math.min(VIEW.effW / worldW, VIEW.effH / worldH);
@@ -929,27 +1046,46 @@
 
     const boardBase = document.createElement('canvas');
     boardBase.width = BOARD.w; boardBase.height = BOARD.h;
-    const hdAssets = { walnut: null, oak: null, damascus: null };
+    const bossBoardBase = document.createElement('canvas');
+    bossBoardBase.width = BOARD.w; bossBoardBase.height = BOARD.h;
+    const bossCounterTex = document.createElement('canvas');
+    bossCounterTex.width = 1280; bossCounterTex.height = 720;
+    (() => {
+      const g = bossCounterTex.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 1280, 720);
+      bg.addColorStop(0, '#140c0c'); bg.addColorStop(0.5, '#1f1210'); bg.addColorStop(1, '#090606');
+      g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+      g.strokeStyle = 'rgba(234, 179, 8, 0.22)'; g.lineWidth = 2;
+      for (let i = 0; i < 16; i++) {
+        g.beginPath();
+        g.moveTo(Math.random() * 1280, Math.random() * 720);
+        g.bezierCurveTo(Math.random() * 1280, Math.random() * 720, Math.random() * 1280, Math.random() * 720, Math.random() * 1280, Math.random() * 720);
+        g.stroke();
+      }
+    })();
 
-    function buildBoardTexture() {
-      const c = boardBase.getContext('2d');
+    const hdAssets = {
+      walnut: null, oak: null, damascus: null,
+      bossMarble: null, bossBoard: null,
+      linen: null, porcelain: null, stoneware: null,
+    };
+
+    function buildBoardCanvas(target, isBoss) {
+      const c = target.getContext('2d');
       c.clearRect(0, 0, BOARD.w, BOARD.h);
       c.save();
       roundRectPath(c, 0, 0, BOARD.w, BOARD.h, BOARD.r);
       c.clip();
 
-      if (hdAssets.oak) {
-        // Real macro photography oiled-oak butcher-block surface!
-        c.drawImage(hdAssets.oak, 0, 0, BOARD.w, BOARD.h);
+      const photo = isBoss ? hdAssets.bossBoard : hdAssets.oak;
+      if (photo) {
+        c.drawImage(photo, 0, 0, BOARD.w, BOARD.h);
       } else {
-        // Instant procedural oiled-oak fallback while HD photo loads
-        const staveCount = 11;
+        const staveCount = 16;
         const sh = BOARD.h / staveCount;
-        const staveTones = [
-          ['#cb9c62', '#bd8b50'], ['#d4a870', '#c4945a'], ['#c08d52', '#ad7b42'],
-          ['#d9af79', '#ca9a61'], ['#c7975c', '#b6854c'], ['#d2a46c', '#c19156'],
-          ['#bd8a4f', '#aa773f'], ['#d6aa73', '#c5955c'], ['#c99a60', '#b7864d'],
-        ];
+        const staveTones = isBoss
+          ? [['#3f281b', '#2f1c12'], ['#4a3122', '#382216'], ['#362116', '#28170e'], ['#523726', '#3d271a']]
+          : [['#cb9c62', '#bd8b50'], ['#d4a870', '#c4945a'], ['#c08d52', '#ad7b42'], ['#d9af79', '#ca9a61'], ['#c7975c', '#b6854c']];
         for (let i = 0; i < staveCount; i++) {
           const y = i * sh;
           const [tA, tB] = staveTones[i % staveTones.length];
@@ -957,112 +1093,140 @@
           sg.addColorStop(0, tA); sg.addColorStop(0.52, tB); sg.addColorStop(1, tA);
           c.fillStyle = sg;
           c.fillRect(0, y, BOARD.w, sh + 1);
-          const vg = c.createLinearGradient(0, y, 0, y + sh);
-          vg.addColorStop(0, 'rgba(255,244,216,0.12)');
-          vg.addColorStop(0.84, 'rgba(60,30,8,0.08)');
-          vg.addColorStop(1, 'rgba(42,20,4,0.22)');
-          c.fillStyle = vg;
-          c.fillRect(0, y, BOARD.w, sh);
           if (i > 0) {
-            c.fillStyle = 'rgba(54, 28, 8, 0.26)';
-            c.fillRect(0, y - 0.6, BOARD.w, 1.2);
+            c.fillStyle = isBoss ? 'rgba(10, 4, 2, 0.45)' : 'rgba(54, 28, 8, 0.26)';
+            c.fillRect(0, y - 0.8, BOARD.w, 1.6);
           }
         }
       }
 
-      // Warm directional key-light mineral-oil studio sheen (top-left bright → bottom-right rich shade)
-      const lg = c.createRadialGradient(BOARD.w * 0.24, BOARD.h * 0.18, 40, BOARD.w * 0.5, BOARD.h * 0.5, BOARD.w * 0.72);
-      lg.addColorStop(0, 'rgba(255,250,232,0.18)');
-      lg.addColorStop(0.45, 'rgba(255,244,210,0.04)');
-      lg.addColorStop(1, 'rgba(36,16,3,0.24)');
+      // Studio mineral-oil sheen (warm amber on normal board, dramatic gold-crimson rim on Boss Arena)
+      const lg = c.createRadialGradient(BOARD.w * 0.5, BOARD.h * 0.45, 90, BOARD.w * 0.5, BOARD.h * 0.5, BOARD.w * 0.65);
+      if (isBoss) {
+        lg.addColorStop(0, 'rgba(255, 224, 150, 0.14)');
+        lg.addColorStop(0.55, 'rgba(120, 20, 10, 0.08)');
+        lg.addColorStop(1, 'rgba(8, 2, 1, 0.52)');
+      } else {
+        lg.addColorStop(0, 'rgba(255,250,232,0.18)');
+        lg.addColorStop(0.48, 'rgba(255,244,210,0.03)');
+        lg.addColorStop(1, 'rgba(36,16,3,0.28)');
+      }
       c.fillStyle = lg;
       c.fillRect(0, 0, BOARD.w, BOARD.h);
 
-      // Routed deep juice groove with dual specular bevel
-      const gx = 60, gy = 32, gw = BOARD.w - 94, gh = BOARD.h - 64, gr = 26;
-      c.strokeStyle = 'rgba(52, 26, 7, 0.56)';
-      c.lineWidth = 13;
-      roundRectPath(c, gx, gy, gw, gh, gr);
-      c.stroke();
-      c.strokeStyle = 'rgba(112, 64, 24, 0.36)';
-      c.lineWidth = 6.2;
-      roundRectPath(c, gx, gy, gw, gh, gr);
-      c.stroke();
-      c.strokeStyle = 'rgba(255, 240, 200, 0.45)';
-      c.lineWidth = 2.2;
-      roundRectPath(c, gx + 5.5, gy + 5.5, gw - 11, gh - 11, gr - 4);
-      c.stroke();
-      c.strokeStyle = 'rgba(42, 20, 5, 0.52)';
-      c.lineWidth = 2;
-      roundRectPath(c, gx - 5.5, gy - 5.5, gw + 11, gh + 11, gr + 4);
-      c.stroke();
-
-      // Subtle laser-burned artisan maker mark inside lower-left corner
+      // Subtle central combat crest ring on the giant 4× board (helps orientation when panning!)
       c.save();
-      c.font = '800 14px system-ui, -apple-system, sans-serif';
-      c.fillStyle = 'rgba(48, 22, 5, 0.52)';
-      c.fillText('BẾP XỊN · VN', 88, BOARD.h - 48);
-      c.strokeStyle = 'rgba(48, 22, 5, 0.36)';
-      c.lineWidth = 1.3;
-      c.strokeRect(80, BOARD.h - 65, 112, 24);
+      c.strokeStyle = isBoss ? 'rgba(250, 204, 21, 0.24)' : 'rgba(72, 38, 12, 0.10)';
+      c.lineWidth = isBoss ? 6 : 4;
+      c.beginPath(); c.arc(BOARD.w * 0.5, BOARD.h * 0.5, 260, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = isBoss ? 'rgba(220, 38, 38, 0.20)' : 'rgba(72, 38, 12, 0.06)';
+      c.lineWidth = 3;
+      c.setLineDash([18, 16]);
+      c.beginPath(); c.arc(BOARD.w * 0.5, BOARD.h * 0.5, 390, 0, Math.PI * 2); c.stroke();
+      c.setLineDash([]);
+      // Subtle engraved quadrant guide ticks
+      if (isBoss) {
+        c.strokeStyle = 'rgba(250, 204, 21, 0.18)'; c.lineWidth = 3;
+        [[0, -295, 0, -225], [0, 225, 0, 295], [-295, 0, -225, 0], [225, 0, 295, 0]].forEach(([x1,y1,x2,y2]) => {
+          c.beginPath(); c.moveTo(BOARD.w * 0.5 + x1, BOARD.h * 0.5 + y1); c.lineTo(BOARD.w * 0.5 + x2, BOARD.h * 0.5 + y2); c.stroke();
+        });
+      }
       c.restore();
 
-      // Brushed brass corner pin inlays (artisan butcher-block detailing)
-      [[86, 56], [BOARD.w - 58, 56], [BOARD.w - 58, BOARD.h - 56]].forEach(([px, py]) => {
-        c.fillStyle = 'rgba(38, 18, 3, 0.62)';
-        c.beginPath(); c.arc(px, py, 6.8, 0, Math.PI * 2); c.fill();
-        const pinG = c.createRadialGradient(px - 2, py - 2, 0.5, px, py, 5.6);
+      // Routed deep juice groove scaled cleanly for the colossal 4× slab
+      const gx = 92, gy = 54, gw = BOARD.w - 156, gh = BOARD.h - 108, gr = 42;
+      c.strokeStyle = isBoss ? 'rgba(14, 4, 2, 0.78)' : 'rgba(52, 26, 7, 0.58)';
+      c.lineWidth = 22;
+      roundRectPath(c, gx, gy, gw, gh, gr);
+      c.stroke();
+      c.strokeStyle = isBoss ? 'rgba(217, 119, 6, 0.42)' : 'rgba(112, 64, 24, 0.36)';
+      c.lineWidth = 10;
+      roundRectPath(c, gx, gy, gw, gh, gr);
+      c.stroke();
+      c.strokeStyle = isBoss ? 'rgba(254, 240, 138, 0.48)' : 'rgba(255, 240, 200, 0.45)';
+      c.lineWidth = 3.2;
+      roundRectPath(c, gx + 9, gy + 9, gw - 18, gh - 18, gr - 6);
+      c.stroke();
+
+      // Engraved maker mark
+      c.save();
+      c.font = '900 22px system-ui, -apple-system, sans-serif';
+      c.fillStyle = isBoss ? 'rgba(253, 224, 71, 0.62)' : 'rgba(48, 22, 5, 0.52)';
+      const mark = isBoss ? 'ĐẤU TRƯỜNG BOSS · VN' : 'BẾP XỊN · VN';
+      c.fillText(mark, 132, BOARD.h - 82);
+      c.strokeStyle = isBoss ? 'rgba(253, 224, 71, 0.44)' : 'rgba(48, 22, 5, 0.36)';
+      c.lineWidth = 2;
+      c.strokeRect(118, BOARD.h - 110, isBoss ? 290 : 178, 38);
+      c.restore();
+
+      // Brushed brass/gold corner rivets
+      [[128, 90], [BOARD.w - 94, 90], [BOARD.w - 94, BOARD.h - 90]].forEach(([px, py]) => {
+        c.fillStyle = 'rgba(20, 8, 2, 0.68)';
+        c.beginPath(); c.arc(px, py, 11, 0, Math.PI * 2); c.fill();
+        const pinG = c.createRadialGradient(px - 3, py - 3, 1, px, py, 9.5);
         pinG.addColorStop(0, '#fef9c3');
-        pinG.addColorStop(0.55, '#eab308');
+        pinG.addColorStop(0.55, isBoss ? '#f59e0b' : '#eab308');
         pinG.addColorStop(1, '#78350f');
         c.fillStyle = pinG;
-        c.beginPath(); c.arc(px, py, 5.4, 0, Math.PI * 2); c.fill();
-        c.fillStyle = 'rgba(255,255,255,0.75)';
-        c.beginPath(); c.arc(px - 1.6, py - 1.6, 1.4, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(px, py, 9, 0, Math.PI * 2); c.fill();
       });
 
       // Outer chamfer rim highlight
-      roundRectPath(c, 4, 4, BOARD.w - 8, BOARD.h - 8, BOARD.r - 3);
-      c.strokeStyle = 'rgba(255,244,212,0.48)';
-      c.lineWidth = 2.6;
+      roundRectPath(c, 5, 5, BOARD.w - 10, BOARD.h - 10, BOARD.r - 4);
+      c.strokeStyle = isBoss ? 'rgba(253, 224, 71, 0.48)' : 'rgba(255,244,212,0.48)';
+      c.lineWidth = 4;
       c.stroke();
 
-      // Left handle cutout with inlaid brushed brass eyelet trim!
-      c.fillStyle = '#361d0b';
-      roundRectPath(c, 16, BOARD.h * 0.5 - 56, 26, 112, 13);
+      // Left handle cutout with inlaid brushed gold/brass eyelet trim
+      c.fillStyle = isBoss ? '#120806' : '#361d0b';
+      roundRectPath(c, 26, BOARD.h * 0.5 - 92, 38, 184, 19);
       c.fill();
-      const brassG = c.createLinearGradient(16, BOARD.h * 0.5 - 56, 42, BOARD.h * 0.5 + 56);
-      brassG.addColorStop(0, '#fef08a');
-      brassG.addColorStop(0.45, '#b45309');
-      brassG.addColorStop(0.75, '#f59e0b');
-      brassG.addColorStop(1, '#78350f');
-      c.strokeStyle = brassG;
-      c.lineWidth = 3.8;
-      roundRectPath(c, 16, BOARD.h * 0.5 - 56, 26, 112, 13);
+      const brassG = c.createLinearGradient(26, BOARD.h * 0.5 - 92, 64, BOARD.h * 0.5 + 92);
+      brassG.addColorStop(0, '#fef08a'); brassG.addColorStop(0.45, '#b45309');
+      brassG.addColorStop(0.75, '#f59e0b'); brassG.addColorStop(1, '#78350f');
+      c.strokeStyle = brassG; c.lineWidth = 6;
+      roundRectPath(c, 26, BOARD.h * 0.5 - 92, 38, 184, 19);
       c.stroke();
       c.restore();
     }
+    function buildBoardTexture() {
+      buildBoardCanvas(boardBase, false);
+      buildBoardCanvas(bossBoardBase, true);
+    }
     buildBoardTexture();
 
-    // Load real photorealistic studio macro photography textures (2.7 MB HD asset pack)
+    // Load ALL 8 real 4K lossless PNG studio photography textures (~32 MB real asset pack!)
     function loadHDPhoto(src, onReady) {
       const img = new Image();
+      img.decoding = 'async';
       img.onload = () => onReady(img);
       img.src = src;
     }
-    loadHDPhoto('assets/walnut_counter.jpg', img => {
+    loadHDPhoto('assets/walnut_counter_4k.png', img => {
       hdAssets.walnut = img;
       const c = woodTex.getContext('2d');
       c.drawImage(img, 0, 0, woodTex.width, woodTex.height);
     });
-    loadHDPhoto('assets/oak_board.jpg', img => {
+    loadHDPhoto('assets/oak_board_4k.png', img => {
       hdAssets.oak = img;
-      buildBoardTexture();
+      buildBoardCanvas(boardBase, false);
     });
-    loadHDPhoto('assets/damascus_steel.jpg', img => {
+    loadHDPhoto('assets/boss_marble_4k.png', img => {
+      hdAssets.bossMarble = img;
+      const c = bossCounterTex.getContext('2d');
+      c.drawImage(img, 0, 0, bossCounterTex.width, bossCounterTex.height);
+    });
+    loadHDPhoto('assets/boss_board_4k.png', img => {
+      hdAssets.bossBoard = img;
+      buildBoardCanvas(bossBoardBase, true);
+    });
+    loadHDPhoto('assets/damascus_steel_hd.png', img => {
       hdAssets.damascus = img;
       Object.keys(knifeBladeCache).forEach(k => delete knifeBladeCache[k]);
     });
+    loadHDPhoto('assets/linen_towel_hd.png', img => { hdAssets.linen = img; });
+    loadHDPhoto('assets/porcelain_plate_hd.png', img => { hdAssets.porcelain = img; });
+    loadHDPhoto('assets/stoneware_soy_hd.png', img => { hdAssets.stoneware = img; });
 
     // Persistent chop scars canvas + fading wet fish puddle canvas
     const scarsCanvas = document.createElement('canvas');
@@ -1302,49 +1466,57 @@
     const slashEffects = [];
     let lastDodgeType = '';
 
-    // Scattered black & green peppercorns, sea-salt pyramids & chili flakes
-    const spiceSpecks = Array.from({ length: 78 }, () => {
+    // Scattered black & green peppercorns, sea-salt pyramids & chili flakes around the huge 4× board
+    const spiceSpecks = Array.from({ length: 148 }, () => {
       const side = Math.random();
       let sx, sy;
-      if (side < 0.25) { sx = -960 + Math.random() * 195; sy = -380 + Math.random() * 760; }
-      else if (side < 0.5) { sx = 765 + Math.random() * 195; sy = -380 + Math.random() * 760; }
-      else if (side < 0.75) { sx = -720 + Math.random() * 1440; sy = -450 + Math.random() * 90; }
-      else { sx = -720 + Math.random() * 1440; sy = 365 + Math.random() * 82; }
+      if (side < 0.25) { sx = -1820 + Math.random() * 320; sy = -720 + Math.random() * 1440; }
+      else if (side < 0.5) { sx = 1500 + Math.random() * 320; sy = -720 + Math.random() * 1440; }
+      else if (side < 0.75) { sx = -1460 + Math.random() * 2920; sy = -850 + Math.random() * 155; }
+      else { sx = -1460 + Math.random() * 2920; sy = 705 + Math.random() * 145; }
       const kind = Math.random();
       return {
         x: sx, y: sy,
-        r: 2.0 + Math.random() * 2.8,
+        r: 2.2 + Math.random() * 3.0,
         kind: kind > 0.70 ? 'salt' : kind > 0.44 ? 'greenPepper' : kind > 0.20 ? 'pepper' : 'chili'
       };
     });
 
     // Ambient sunlit kitchen dust motes
-    const dustMotes = Array.from({ length: 34 }, () => ({
-      x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 3.0,
+    const dustMotes = Array.from({ length: 42 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 3.2,
       spd: 0.006 + Math.random() * 0.015, phase: Math.random() * Math.PI * 2
     }));
 
-    // Upgraded Props arranged gracefully around the colossal 1480x680 board
+    // Props arranged gracefully around the colossal 4× (2960×1360) cutting board
     let props = [];
     function resetProps() {
       props = [
-        { type: 'plate', x: -852, y: -115, r: 74, shake: 0, cracks: 0, angle: -0.08 },
-        { type: 'soyBowl', x: -846, y: 128, r: 52, shake: 0, splashes: 0, angle: 0.04 },
-        { type: 'lemonDish', x: 852, y: -175, r: 64, shake: 0, hits: 0, angle: 0.14 },
-        { type: 'herb', x: 822, y: -292, r: 34, shake: 0, angle: 0.42 },
-        { type: 'chopsticks', x: 858, y: 145, r: 56, shake: 0, angle: -0.18 },
-        { type: 'lemonHalf', x: -575, y: -395, r: 28, shake: 0, angle: 0.28 },
-        { type: 'lemonHalf', x: -508, y: -402, r: 24, shake: 0, angle: -0.45 },
-        { type: 'tomato', x: -380, y: -396, r: 30, shake: 0, squashed: 0, angle: 0.2 },
-        { type: 'tomato', x: -300, y: -402, r: 26, shake: 0, squashed: 0, angle: -0.35 },
-        { type: 'chili', x: -802, y: -275, r: 26, shake: 0, angle: -0.52 },
-        { type: 'chili', x: -818, y: 285, r: 25, shake: 0, angle: 0.85 },
-        { type: 'chili', x: 818, y: 295, r: 27, shake: 0, angle: -1.1 },
-        { type: 'chili', x: 455, y: -392, r: 25, shake: 0, angle: 0.25 },
-        { type: 'saltBowl', x: 590, y: -396, r: 36, shake: 0, angle: 0 },
-        { type: 'scallion', x: 846, y: -22, r: 44, shake: 0, angle: -0.32 },
-        { type: 'garlic', x: 798, y: 392, r: 26, shake: 0, angle: 0.12 },
-        { type: 'garlic', x: -790, y: 392, r: 24, shake: 0, angle: -0.35 },
+        // Left flank
+        { type: 'plate', x: -1625, y: -240, r: 82, shake: 0, cracks: 0, angle: -0.08 },
+        { type: 'soyBowl', x: -1615, y: 185, r: 58, shake: 0, splashes: 0, angle: 0.04 },
+        { type: 'chili', x: -1585, y: -490, r: 28, shake: 0, angle: -0.52 },
+        { type: 'chili', x: -1590, y: 460, r: 27, shake: 0, angle: 0.85 },
+        { type: 'garlic', x: -1580, y: 690, r: 28, shake: 0, angle: -0.35 },
+        // Right flank
+        { type: 'lemonDish', x: 1625, y: -240, r: 72, shake: 0, hits: 0, angle: 0.14 },
+        { type: 'herb', x: 1605, y: -440, r: 38, shake: 0, angle: 0.42 },
+        { type: 'scallion', x: 1620, y: -15, r: 48, shake: 0, angle: -0.32 },
+        { type: 'chopsticks', x: 1635, y: 235, r: 62, shake: 0, angle: -0.18 },
+        { type: 'chili', x: 1595, y: 495, r: 29, shake: 0, angle: -1.1 },
+        { type: 'garlic', x: 1575, y: 690, r: 28, shake: 0, angle: 0.12 },
+        // Top rim (visible when panning up!)
+        { type: 'lemonHalf', x: -1120, y: -765, r: 34, shake: 0, angle: 0.28 },
+        { type: 'lemonHalf', x: -1025, y: -775, r: 29, shake: 0, angle: -0.45 },
+        { type: 'tomato', x: -580, y: -770, r: 36, shake: 0, squashed: 0, angle: 0.2 },
+        { type: 'tomato', x: -480, y: -780, r: 30, shake: 0, squashed: 0, angle: -0.35 },
+        { type: 'chili', x: 240, y: -770, r: 28, shake: 0, angle: 0.25 },
+        { type: 'saltBowl', x: 520, y: -775, r: 42, shake: 0, angle: 0 },
+        { type: 'herb', x: 960, y: -768, r: 36, shake: 0, angle: -0.35 },
+        // Bottom rim (visible when panning down!)
+        { type: 'lemonHalf', x: -640, y: 765, r: 32, shake: 0, angle: 0.5 },
+        { type: 'chili', x: 120, y: 768, r: 28, shake: 0, angle: -0.4 },
+        { type: 'saltBowl', x: 760, y: 765, r: 38, shake: 0, angle: 0 },
       ];
     }
     resetProps();
@@ -1364,7 +1536,7 @@
 
     // Articulated Fish state with 6 animated dodge moves
     const fish = {
-      x: 65, y: 12, z: 0,
+      x: 40, y: 12, z: 0,
       vx: 0, vy: 0, vz: 0,
       yaw: -0.18, targetYaw: -0.18,
       pitch: 0,
@@ -1374,7 +1546,7 @@
       wiggle: 0,
       state: 'idle',
       stateTimer: 0,
-      idleCooldown: 0.85,
+      idleCooldown: 3.5,
       doubleHopsLeft: 0,
       dodgeCount: 0,
       dodgeType: null,
@@ -1410,18 +1582,34 @@
       }
       return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
     }
-    function currentSpecies() { return FISH_SPECIES[stageIndex]; }
-    // Progressive per-level scaling: Lv 1 (stageIndex 0) = exact base difficulty!
+    function activeDiffId() { return runLocked ? lockedDiff : difficulty; }
+    function isHellMode() { return activeDiffId() === 'hell'; }
+    function activeRoster() { return isHellMode() ? HELL_BOSSES : FISH_SPECIES; }
+    function currentSpecies() {
+      const r = activeRoster();
+      return r[Math.max(0, Math.min(stageIndex, r.length - 1))];
+    }
+    // Keep exact current difficulty tuning; Boss 1-4 scale gently within hell, Boss 5 is untouchable!
     function currentDiff() {
-      const base = DIFFICULTIES[runLocked ? lockedDiff : difficulty];
-      const maxLv = Math.max(1, FISH_SPECIES.length - 1);
-      const t = stageIndex / maxLv; // 0.00 at Lv 1 -> 1.00 at Lv 24
-      if (t <= 0) return base;
+      const base = DIFFICULTIES[activeDiffId()];
+      const roster = activeRoster();
+      const maxLv = Math.max(1, roster.length - 1);
+      const idx = Math.max(0, Math.min(stageIndex, roster.length - 1));
+      const t = idx / maxLv;
+      const sk = skillRecoverFactor();
+      const scaledRecoverMs = Math.max(22, Math.round(base.recoverMs * sk));
+      const scaledImpactMs = Math.max(12, Math.round(42 * sk));
+      if (t <= 0) {
+        return { ...base, recoverMs: scaledRecoverMs, impactHoldMs: scaledImpactMs, baseRecoverMs: base.recoverMs, idleWaitMin: 3.5, idleWaitMax: 3.5 };
+      }
       return {
         ...base,
+        baseRecoverMs: base.recoverMs,
+        recoverMs: scaledRecoverMs,
+        impactHoldMs: scaledImpactMs,
         vulnerableSec: Math.max(0.08, +(base.vulnerableSec * (1 - 0.34 * t)).toFixed(3)),
-        idleWaitMin: Math.max(0.14, +(base.idleWaitMin * (1 - 0.28 * t)).toFixed(3)),
-        idleWaitMax: Math.max(0.32, +(base.idleWaitMax * (1 - 0.28 * t)).toFixed(3)),
+        idleWaitMin: 3.5,
+        idleWaitMax: 3.5,
         reactDodgeProb: Math.min(0.9992, base.reactDodgeProb + (1 - base.reactDodgeProb) * (0.48 * t)),
         idleDodgeProb: Math.min(0.9995, base.idleDodgeProb + (1 - base.idleDodgeProb) * (0.42 * t)),
         playDeadDodgeProb: Math.min(0.9995, base.playDeadDodgeProb + (1 - base.playDeadDodgeProb) * (0.40 * t)),
@@ -1436,15 +1624,17 @@
 
     function resetFishForStage(clearBoard = true) {
       sfx.stopRagtime();
-      fish.x = 60; fish.y = 10; fish.z = 0;
+      const r = activeRoster();
+      if (stageIndex >= r.length) stageIndex = 0;
+      fish.x = 20; fish.y = 10; fish.z = 0;
       fish.vx = 0; fish.vy = 0; fish.vz = 0;
-      fish.yaw = (Math.random() - 0.5) * 0.45 - 0.1;
+      fish.yaw = (Math.random() - 0.5) * 0.35 - 0.08;
       fish.targetYaw = fish.yaw;
       fish.pitch = 0; fish.roll = 0; fish.flipAngle = 0;
       fish.scaleX = 1; fish.scaleY = 1;
       fish.state = 'idle';
       fish.stateTimer = 0;
-      fish.idleCooldown = 0.7;
+      fish.idleCooldown = 3.5;
       fish.doubleHopsLeft = 0;
       fish.dodgeCount = 0;
       fish.dodgeType = null; fish.danceDodging = false;
@@ -1609,18 +1799,26 @@
       );
     }
 
-    // ==================== FISH AI & DODGING ====================
-    function pickSafeBoardSpot(avoidX, avoidY, minDist = 240) {
-      const padX = 148, padY = 108;
-      let bestX = 0, bestY = 0, bestD = -1;
-      for (let i = 0; i < 18; i++) {
-        const cx = BOARD.x + padX + Math.random() * (BOARD.w - padX * 2);
-        const cy = BOARD.y + padY + Math.random() * (BOARD.h - padY * 2);
-        const d = Math.hypot(cx - avoidX, cy - avoidY);
-        if (d >= minDist) return { x: cx, y: cy };
-        if (d > bestD) { bestD = d; bestX = cx; bestY = cy; }
+    // ==================== FISH AI & SHORT-RANGE DODGING ====================
+    // Strictly short-range local hops so the fish stays nearby instead of yeeting across the giant 4× map!
+    function pickSafeBoardSpot(avoidX, avoidY, minStep = 125, maxStep = 225) {
+      const ox = fish.x, oy = fish.y;
+      const dx = ox - avoidX, dy = oy - avoidY;
+      const baseAngle = (Math.hypot(dx, dy) > 8) ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+      let best = clampBoard(ox, oy, 175, 130);
+      let bestScore = -1e9;
+      for (let i = 0; i < 16; i++) {
+        const spread = (Math.random() - 0.5) * Math.PI * 1.45;
+        const a = baseAngle + spread;
+        const dist = minStep + Math.random() * (maxStep - minStep);
+        const pt = clampBoard(ox + Math.cos(a) * dist, oy + Math.sin(a) * dist, 175, 130);
+        const moveD = Math.hypot(pt.x - ox, pt.y - oy);
+        const awayD = Math.hypot(pt.x - avoidX, pt.y - avoidY);
+        const centerPull = Math.hypot(pt.x, pt.y) * 0.04; // mild bias preventing corner pinning
+        const score = (moveD >= minStep * 0.55 ? 200 : 0) + awayD * 0.85 - centerPull;
+        if (score > bestScore) { bestScore = score; best = pt; }
       }
-      return { x: bestX, y: bestY };
+      return best;
     }
 
     const DODGE_TYPES = ['backflip', 'sidestep', 'fakeout', 'limbo', 'springPop', 'barrelRoll'];
@@ -1633,7 +1831,7 @@
       barrelRoll: 'XOAY LỐC!',
     };
 
-    function clampBoard(x, y, padX = 128, padY = 96) {
+    function clampBoard(x, y, padX = 165, padY = 120) {
       return {
         x: Math.max(BOARD.x + padX, Math.min(BOARD.x + BOARD.w - padX, x)),
         y: Math.max(BOARD.y + padY, Math.min(BOARD.y + BOARD.h - padY, y)),
@@ -1650,7 +1848,6 @@
         const pool = highPanic
           ? DODGE_TYPES.filter(t => t !== lastDodgeType)
           : ['backflip', 'sidestep', 'springPop', 'barrelRoll'].filter(t => t !== lastDodgeType);
-        // Bias species personality slightly
         if (sp.trait === 'slither' && Math.random() < 0.45 && lastDodgeType !== 'sidestep') moveType = 'sidestep';
         else if (sp.trait === 'fakedead' && Math.random() < 0.40 && lastDodgeType !== 'fakeout') moveType = 'fakeout';
         else if (sp.trait === 'double' && Math.random() < 0.45 && lastDodgeType !== 'springPop') moveType = 'springPop';
@@ -1666,44 +1863,46 @@
       const perpX = -uy, perpY = ux;
       const sideSign = Math.random() < 0.5 ? 1 : -1;
 
-      let end = pickSafeBoardSpot(avoidX, avoidY, highPanic ? 265 : 195);
+      const minStep = highPanic ? 130 : 85;
+      const maxStep = highPanic ? 225 : 155;
+      let end = pickSafeBoardSpot(avoidX, avoidY, minStep, maxStep);
       let mid = { x: (sx + end.x) * 0.5, y: (sy + end.y) * 0.5 };
       let dur = 0.42;
 
       if (moveType === 'backflip') {
-        dur = 0.48 / speedMult;
-        end = pickSafeBoardSpot(avoidX, avoidY, highPanic ? 270 : 210);
+        dur = 0.44 / speedMult;
+        end = pickSafeBoardSpot(avoidX, avoidY, minStep, maxStep);
       } else if (moveType === 'sidestep') {
-        dur = 0.34 / speedMult;
-        const slideDist = highPanic ? 260 : 195;
-        end = clampBoard(sx + perpX * sideSign * slideDist + ux * 65, sy + perpY * sideSign * slideDist + uy * 65);
-        if (Math.hypot(end.x - sx, end.y - sy) < 120) {
+        dur = 0.32 / speedMult;
+        const slideDist = highPanic ? 185 : 132;
+        end = clampBoard(sx + perpX * sideSign * slideDist + ux * 42, sy + perpY * sideSign * slideDist + uy * 42);
+        if (Math.hypot(end.x - sx, end.y - sy) < 92) {
           end = clampBoard(sx - perpX * sideSign * slideDist, sy - perpY * sideSign * slideDist);
         }
       } else if (moveType === 'fakeout') {
-        dur = 0.48 / speedMult;
-        mid = clampBoard(sx + perpX * sideSign * 145, sy + perpY * sideSign * 145);
-        end = clampBoard(sx - perpX * sideSign * 225 + ux * 95, sy - perpY * sideSign * 225 + uy * 95);
-        if (Math.hypot(end.x - avoidX, end.y - avoidY) < 155) {
-          end = pickSafeBoardSpot(avoidX, avoidY, 260);
+        dur = 0.44 / speedMult;
+        mid = clampBoard(sx + perpX * sideSign * 110, sy + perpY * sideSign * 110);
+        end = clampBoard(sx - perpX * sideSign * 160 + ux * 58, sy - perpY * sideSign * 160 + uy * 58);
+        if (Math.hypot(end.x - sx, end.y - sy) < 90) {
+          end = pickSafeBoardSpot(avoidX, avoidY, minStep, maxStep);
         }
       } else if (moveType === 'limbo') {
-        dur = 0.36 / speedMult;
-        const tuckDist = 148;
-        end = clampBoard(sx + ux * tuckDist + perpX * sideSign * 92, sy + uy * tuckDist + perpY * sideSign * 92);
-        if (Math.hypot(end.x - sx, end.y - sy) < 105) {
-          end = pickSafeBoardSpot(avoidX, avoidY, 175);
+        dur = 0.34 / speedMult;
+        const tuckDist = highPanic ? 118 : 88;
+        end = clampBoard(sx + ux * tuckDist + perpX * sideSign * 68, sy + uy * tuckDist + perpY * sideSign * 68);
+        if (Math.hypot(end.x - sx, end.y - sy) < 75) {
+          end = pickSafeBoardSpot(avoidX, avoidY, minStep, maxStep);
         }
       } else if (moveType === 'springPop') {
-        dur = 0.54 / speedMult;
-        end = pickSafeBoardSpot(avoidX, avoidY, highPanic ? 285 : 225);
+        dur = 0.50 / speedMult;
+        end = pickSafeBoardSpot(avoidX, avoidY, minStep + 10, maxStep + 10);
         mid = clampBoard(
-          (sx + end.x) * 0.46 + perpX * sideSign * 78,
-          (sy + end.y) * 0.46 + perpY * sideSign * 78
+          (sx + end.x) * 0.46 + perpX * sideSign * 56,
+          (sy + end.y) * 0.46 + perpY * sideSign * 56
         );
       } else if (moveType === 'barrelRoll') {
-        dur = 0.44 / speedMult;
-        end = pickSafeBoardSpot(avoidX, avoidY, highPanic ? 280 : 215);
+        dur = 0.40 / speedMult;
+        end = pickSafeBoardSpot(avoidX, avoidY, minStep, maxStep);
       }
 
       fish.dodgeType = moveType;
@@ -1727,21 +1926,21 @@
       fish.dodgeCount++;
       if (sp.trait === 'puff') fish.puffScale = 1.35;
 
-      addWetPuddle(sx, sy, 48, 24);
-      spawnDroplets(sx, sy, 14, 'rgba(225,248,255,0.92)', highPanic ? 12 : 7);
+      addWetPuddle(sx, sy, sp.isBoss ? 68 : 48, sp.isBoss ? 34 : 24);
+      spawnDroplets(sx, sy, 14, sp.auraColor || 'rgba(225,248,255,0.92)', highPanic ? 12 : 7);
 
       if (highPanic) {
-        const moveLabel = DODGE_LABELS[moveType];
-        const col = moveType === 'fakeout' ? '#fde047' : moveType === 'limbo' ? '#67e8f9' : '#fef3c7';
-        spawnFloatingText(sx, sy, 52, moveLabel, col, 20, 0.62);
+        const moveLabel = sp.unhittable ? 'BẤT KHẢ XÂM PHẠM!' : DODGE_LABELS[moveType];
+        const col = sp.auraColor || (moveType === 'fakeout' ? '#fde047' : moveType === 'limbo' ? '#67e8f9' : '#fef3c7');
+        spawnFloatingText(sx, sy, sp.isBoss ? 78 : 52, moveLabel, col, sp.isBoss ? 22 : 20, 0.62);
         const baseA = Math.atan2(end.y - sy, end.x - sx) + Math.PI;
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < (sp.isBoss ? 10 : 7); i++) {
           speedLines.push({
-            x: sx + (Math.random() - 0.5) * 48,
-            y: sy + (Math.random() - 0.5) * 34,
-            z: 18 + Math.random() * 20,
+            x: sx + (Math.random() - 0.5) * 58,
+            y: sy + (Math.random() - 0.5) * 38,
+            z: 18 + Math.random() * 24,
             angle: baseA + (Math.random() - 0.5) * 0.28,
-            len: 46 + Math.random() * 48,
+            len: 52 + Math.random() * 52,
             life: 0.26 + Math.random() * 0.1,
             maxLife: 0.36,
           });
@@ -1755,8 +1954,18 @@
       const sp = currentSpecies();
       const diff = currentDiff();
       const d = cleaverToFishDistance(kx, ky, kAngle);
-      const threatRadius = sp.width * 0.55 + diff.bladeHitRadius + (diff.id === 'hell' ? 165 : diff.id === 'hard' ? 132 : diff.id === 'medium' ? 105 : 85);
+      const threatRadius = sp.width * 0.55 + diff.bladeHitRadius + (sp.unhittable ? 210 : diff.id === 'hell' ? 165 : diff.id === 'hard' ? 132 : diff.id === 'medium' ? 105 : 85);
       if (d > threatRadius) return false;
+
+      // Final Boss of Siêu khó is untouchable: always reacts smoothly before impact!
+      if (sp.unhittable) {
+        if (Math.random() < 0.55) {
+          showSpeech(sp.tauntLines[Math.floor(Math.random() * sp.tauntLines.length)], 1.4);
+        }
+        fish.danceDodging = (fish.state === 'performing' && fish.perfType === 'dance');
+        launchFishJump(kx, ky, true, fish.danceDodging ? 'sidestep' : null);
+        return true;
+      }
 
       let dodgeProb = diff.idleDodgeProb;
       if (fish.state === 'landing') {
@@ -1782,7 +1991,6 @@
             : HELL_TAUNTS[Math.floor(Math.random() * HELL_TAUNTS.length)];
           showSpeech(line, 1.35);
         }
-        // Even while dancing, use a smooth animated moonwalk sidestep or skirt backflip — NEVER teleport!
         if (fish.state === 'performing' && fish.perfType === 'dance') {
           fish.danceDodging = true;
           launchFishJump(kx, ky, true, Math.random() < 0.5 ? 'sidestep' : 'backflip');
@@ -1947,7 +2155,16 @@
       const fishGrounded = fish.z <= (diff.id === 'hell' ? 10 : diff.id === 'hard' ? 15 : 22);
 
       let canSlice = (d <= hitThreshold && fishGrounded && fish.state !== 'sliced');
-      if (canSlice && diff.id === 'hell') {
+      if (canSlice && sp.unhittable) {
+        canSlice = false;
+        launchFishJump(kx, ky, true, Math.random() < 0.5 ? 'barrelRoll' : 'fakeout');
+        spawnRing(fish.x, fish.y, '#fef08a', 210, 0.45);
+        spawnDroplets(fish.x, fish.y, 18, '#fde047', 12);
+        spawnFloatingText(kx, ky, 76, 'VÔ ĐỊCH!', '#fef08a', 28, 0.95);
+        showSpeech(sp.tauntLines[Math.floor(Math.random() * sp.tauntLines.length)], 1.6);
+        sfx.playPlateClink();
+        flashAlpha = 0.28; flashColor = '#fef08a';
+      } else if (canSlice && diff.id === 'hell') {
         if (Math.random() < 0.72) {
           canSlice = false;
           launchFishJump(kx, ky, true);
@@ -1966,10 +2183,11 @@
           persistSave();
         }
         if ((diff.id === 'hell' || diff.id === 'hard') && missStreak % (diff.id === 'hell' ? 12 : 16) === 0) {
-          saveData.coins += 2;
+          const consolation = diff.id === 'hell' ? 25 : 8;
+          saveData.coins += consolation;
           persistSave();
           sfx.playCoin();
-          spawnFloatingText(kx, ky, 68, '+2 xu an ủi', '#fbbf24', 20, 0.95);
+          spawnFloatingText(kx, ky, 68, `+${consolation} xu an ủi`, '#fbbf24', 20, 0.95);
         }
 
         const onBoard = kx >= BOARD.x && kx <= BOARD.x + BOARD.w && ky >= BOARD.y && ky <= BOARD.y + BOARD.h;
@@ -1993,7 +2211,7 @@
           if (fish.state === 'idle' || fish.state === 'playDead') {
             launchFishJump(kx, ky, false);
           }
-        } else if (fish.state === 'idle' && Math.random() < 0.55) {
+        } else if (fish.state === 'idle' && Math.random() < 0.45) {
           launchFishJump(kx, ky, false);
         }
 
@@ -2046,10 +2264,11 @@
     }
 
     function onFishSliced(kx, ky, ka) {
+      const sp = currentSpecies();
+      if (sp.unhittable) return; // absolute safeguard: Final Boss can never be sliced
       sfx.stopRagtime();
       hideSpeech();
       totalHits++;
-      const sp = currentSpecies();
       const diff = currentDiff();
       const nowMs = performance.now();
       const elapsedSec = (nowMs - stageStartTime) / 1000;
@@ -2088,9 +2307,9 @@
       vBadge.classList.add(diffClass(diff.id));
       document.getElementById('victoryDiffText').textContent = `${diff.label.toUpperCase()} · KHÓA TỪ ĐẦU`;
       document.getElementById('victoryTitle').textContent =
-        diff.id === 'hell' ? 'KỲ TÍCH KHÔNG TƯỞNG!!' : 'CHÉM TRÚNG RỒI!';
+        sp.isBoss ? `HẠ GỤC BOSS ${sp.bossTier}/5: ${sp.name.toUpperCase()}!` : 'CHÉM TRÚNG RỒI!';
       document.getElementById('victorySub').textContent =
-        `+${reward} xu · ${stageChops} nhát (${elapsedSec.toFixed(1)}s) · Tổng ${formatTimer(lastSliceTotalSec)}`;
+        `+${reward.toLocaleString('vi-VN')} xu · ${stageChops} nhát (${elapsedSec.toFixed(1)}s) · Tổng ${formatTimer(lastSliceTotalSec)}`;
       missStreak = 0;
       banner.classList.remove('hidden');
       document.getElementById('bonusControls').classList.remove('hidden');
@@ -2130,7 +2349,7 @@
         bonusTimeLeft -= dt;
         document.getElementById('bonusTimerPill').textContent = `Chém thưởng! ${Math.max(0, bonusTimeLeft).toFixed(1)}s`;
         if (bonusTimeLeft <= 0) {
-          stageIndex = (stageIndex + 1) % FISH_SPECIES.length;
+          stageIndex = (stageIndex + 1) % activeRoster().length;
           mode = 'playing';
           resetFishForStage(true);
         }
@@ -2148,9 +2367,9 @@
       updateCleaver(dt);
       updateFish(dt);
 
-      // Smooth camera panning: WASD / Arrows -> manual drag -> gentle follow fish
+      // 100% MANUAL camera panning — NEVER auto-follows fish (eliminates motion sickness!)
       if (mode !== 'title') {
-        const panSpd = 680 * dt;
+        const panSpd = 880 * dt;
         let dx = 0, dy = 0;
         if (panKeys.has('KeyA') || panKeys.has('ArrowLeft')) dx -= 1;
         if (panKeys.has('KeyD') || panKeys.has('ArrowRight')) dx += 1;
@@ -2159,25 +2378,17 @@
         if (dx !== 0 || dy !== 0) {
           cam.tx += dx * panSpd;
           cam.ty += dy * panSpd;
-          cam.manualTimer = 2.0;
-        } else if (cam.dragging) {
-          cam.manualTimer = 2.0;
-        } else if (cam.manualTimer > 0) {
-          cam.manualTimer = Math.max(0, cam.manualTimer - dt);
-        } else {
-          // Gentle smart framing tracking fish smoothly across the giant 1480x680 table
-          cam.tx += (fish.x * 0.36 - cam.tx) * Math.min(1, dt * 2.2);
-          cam.ty += (fish.y * 0.32 - cam.ty) * Math.min(1, dt * 2.2);
         }
         const cl = clampCam(cam.tx, cam.ty);
         cam.tx = cl.x; cam.ty = cl.y;
-        cam.x += (cam.tx - cam.x) * Math.min(1, dt * (cam.dragging ? 18 : 7.5));
-        cam.y += (cam.ty - cam.y) * Math.min(1, dt * (cam.dragging ? 18 : 7.5));
+        const followRate = (cam.dragging || cam.minimapDragging) ? 22 : 10;
+        cam.x += (cam.tx - cam.x) * Math.min(1, dt * followRate);
+        cam.y += (cam.ty - cam.y) * Math.min(1, dt * followRate);
       } else {
-        cam.tx = Math.sin(time * 0.35) * 95;
-        cam.ty = Math.cos(time * 0.28) * 35;
-        cam.x += (cam.tx - cam.x) * Math.min(1, dt * 2.2);
-        cam.y += (cam.ty - cam.y) * Math.min(1, dt * 2.2);
+        // Steady centered framing on the title screen (no dizzy swaying)
+        cam.tx = 0; cam.ty = 0;
+        cam.x += (cam.tx - cam.x) * Math.min(1, dt * 4.0);
+        cam.y += (cam.ty - cam.y) * Math.min(1, dt * 4.0);
       }
 
       for (let i = slashEffects.length - 1; i >= 0; i--) {
@@ -2276,7 +2487,7 @@
             }
           }
         } else if (cleaver.state === 'impact') {
-          if (cleaver.stateTime >= 42) { cleaver.state = 'recover'; cleaver.stateTime = 0; }
+          if (cleaver.stateTime >= (diff.impactHoldMs || 42)) { cleaver.state = 'recover'; cleaver.stateTime = 0; }
         } else if (cleaver.state === 'recover') {
           const p = Math.min(1, cleaver.stateTime / diff.recoverMs);
           cleaver.z = p * 104;
@@ -2507,7 +2718,7 @@
             fish.roll = Math.PI;
           } else {
             fish.state = 'idle';
-            fish.idleCooldown = diff.idleWaitMin + Math.random() * (diff.idleWaitMax - diff.idleWaitMin);
+            fish.idleCooldown = 3.5;
           }
         }
       } else if (fish.state === 'playDead') {
@@ -2515,7 +2726,8 @@
         fish.roll += (Math.PI - fish.roll) * Math.min(1, dt * 10);
         if (fish.stateTimer <= 0) {
           fish.roll = 0;
-          launchFishJump(cleaver.x, cleaver.y, false);
+          fish.state = 'idle';
+          fish.idleCooldown = 3.5;
         }
       } else if (fish.state === 'performing') {
         fish.perfTimer -= dt;
@@ -2523,8 +2735,8 @@
         if (fish.perfType === 'dance') {
           fish.z = Math.abs(Math.sin(time * 9)) * 30;
           fish.yaw = Math.sin(time * 4.5) * 0.65;
-          fish.x += Math.sin(time * 2.5) * 44 * dt;
-          fish.x = Math.max(BOARD.x + 145, Math.min(BOARD.x + BOARD.w - 145, fish.x));
+          fish.x += Math.sin(time * 2.5) * 38 * dt;
+          fish.x = Math.max(BOARD.x + 185, Math.min(BOARD.x + BOARD.w - 185, fish.x));
         } else if (fish.perfType === 'pray') {
           fish.z = Math.abs(Math.sin(time * 3)) * 12;
         } else if (fish.perfType === 'shades') {
@@ -2533,17 +2745,17 @@
         if (fish.perfTimer <= 0) {
           sfx.stopRagtime();
           fish.perfType = null; fish.danceDodging = false; fish.z = 0;
-          fish.state = 'idle'; fish.idleCooldown = 0.55;
+          fish.state = 'idle'; fish.idleCooldown = 3.5;
         }
       } else if (fish.state === 'idle') {
         fish.roll *= Math.pow(0.05, dt);
         fish.flipAngle *= Math.pow(0.02, dt);
         if (sp.trait === 'slither') {
-          fish.x += Math.sin(time * 3.8) * 95 * dt;
-          fish.y += Math.cos(time * 2.7) * 58 * dt;
-          fish.yaw += Math.cos(time * 3.8) * 0.9 * dt;
-          fish.x = Math.max(BOARD.x + 140, Math.min(BOARD.x + BOARD.w - 140, fish.x));
-          fish.y = Math.max(BOARD.y + 100, Math.min(BOARD.y + BOARD.h - 100, fish.y));
+          fish.x += Math.sin(time * 2.6) * 28 * dt;
+          fish.y += Math.cos(time * 2.1) * 18 * dt;
+          fish.yaw += Math.cos(time * 2.6) * 0.35 * dt;
+          fish.x = Math.max(BOARD.x + 180, Math.min(BOARD.x + BOARD.w - 180, fish.x));
+          fish.y = Math.max(BOARD.y + 130, Math.min(BOARD.y + BOARD.h - 130, fish.y));
         }
         fish.idleCooldown -= dt;
         if (fish.idleCooldown <= 0) {
@@ -2558,7 +2770,7 @@
       ctx.scale(VIEW.dpr, VIEW.dpr);
 
       // Fill safe backdrop before rotation
-      ctx.fillStyle = '#3b2211';
+      ctx.fillStyle = isHellMode() ? '#0e0706' : '#3b2211';
       ctx.fillRect(0, 0, VIEW.w, VIEW.h);
 
       // Apply universal 90° software rotation around viewport center
@@ -2572,9 +2784,9 @@
         ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
       }
 
-      // 1) Rich 1024x1024 walnut plank countertop (scrolls smoothly with camera pan!)
+      // 1) Rich 4K walnut plank counter (normal) or Imperial Obsidian-Gold Marble (Siêu khó Boss Arena!)
       ctx.save();
-      const pat = ctx.createPattern(woodTex, 'repeat');
+      const pat = ctx.createPattern(isHellMode() ? bossCounterTex : woodTex, 'repeat');
       const ox = -cam.x * VIEW.scale;
       const oy = -cam.y * VIEW.tilt * VIEW.scale;
       ctx.translate(ox, oy);
@@ -2715,31 +2927,57 @@
       }
     }
 
-    function drawMinimap() {
-      const mw = 132, mh = 62;
+    function getMinimapRect() {
+      const mw = 168, mh = 80;
       const mx = VIEW.effW - mw - 14;
       const my = VIEW.effH - mh - 56;
+      return { mx, my, mw, mh, pad: 8 };
+    }
+    function jumpCamFromMinimap(clientX, clientY) {
+      const eff = screenToEff(clientX, clientY);
+      const { mx, my, mw, mh, pad } = getMinimapRect();
+      const nx = Math.max(0, Math.min(1, (eff.x - (mx + pad)) / (mw - pad * 2)));
+      const ny = Math.max(0, Math.min(1, (eff.y - (my + pad)) / (mh - pad * 2)));
+      const cl = clampCam(BOARD.x + nx * BOARD.w, BOARD.y + ny * BOARD.h);
+      cam.tx = cl.x; cam.ty = cl.y;
+    }
+    function isInsideMinimap(clientX, clientY) {
+      if (mode === 'title') return false;
+      const eff = screenToEff(clientX, clientY);
+      const { mx, my, mw, mh } = getMinimapRect();
+      return eff.x >= mx - 10 && eff.x <= mx + mw + 10 && eff.y >= my - 10 && eff.y <= my + mh + 10;
+    }
+
+    function drawMinimap() {
+      const { mx, my, mw, mh, pad } = getMinimapRect();
+      const boss = isHellMode();
       ctx.save();
-      ctx.fillStyle = 'rgba(28, 15, 7, 0.72)';
-      ctx.strokeStyle = 'rgba(255, 224, 172, 0.45)';
-      ctx.lineWidth = 1.4;
-      roundRectPath(ctx, mx, my, mw, mh, 10);
+      ctx.fillStyle = boss ? 'rgba(18, 6, 6, 0.84)' : 'rgba(28, 15, 7, 0.78)';
+      ctx.strokeStyle = boss ? 'rgba(250, 204, 21, 0.65)' : 'rgba(255, 224, 172, 0.52)';
+      ctx.lineWidth = 1.6;
+      roundRectPath(ctx, mx, my, mw, mh, 11);
       ctx.fill(); ctx.stroke();
 
-      const sx = (mw - 14) / BOARD.w;
-      const sy = (mh - 14) / BOARD.h;
-      const bx = mx + 7;
-      const by = my + 7;
-      ctx.fillStyle = 'rgba(206, 158, 98, 0.42)';
+      const sx = (mw - pad * 2) / BOARD.w;
+      const sy = (mh - pad * 2) / BOARD.h;
+      const bx = mx + pad;
+      const by = my + pad;
+      ctx.fillStyle = boss ? 'rgba(84, 34, 22, 0.65)' : 'rgba(206, 158, 98, 0.44)';
       ctx.fillRect(bx, by, BOARD.w * sx, BOARD.h * sy);
+
+      // Subtle center crosshair on minimap
+      ctx.strokeStyle = boss ? 'rgba(250,204,21,0.22)' : 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx + BOARD.w * sx * 0.5, by); ctx.lineTo(bx + BOARD.w * sx * 0.5, by + BOARD.h * sy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, by + BOARD.h * sy * 0.5); ctx.lineTo(bx + BOARD.w * sx, by + BOARD.h * sy * 0.5); ctx.stroke();
 
       // Camera view indicator rectangle
       const vW = (VIEW.effW / VIEW.scale) * sx;
       const vH = (VIEW.effH / (VIEW.scale * VIEW.tilt)) * sy;
       const vx = bx + (cam.x - BOARD.x) * sx - vW * 0.5;
       const vy = by + (cam.y - BOARD.y) * sy - vH * 0.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.3;
       ctx.strokeRect(
         Math.max(mx + 2, vx),
         Math.max(my + 2, vy),
@@ -2747,26 +2985,32 @@
         Math.min(mh - 4, vH)
       );
 
-      // Fish glowing dot
+      // Fish / Boss glowing dot
+      const sp = currentSpecies();
       const fx = bx + (fish.x - BOARD.x) * sx;
       const fy = by + (fish.y - BOARD.y) * sy;
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(fx, fy, 4.0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = sp.isBoss ? (sp.auraColor || '#ef4444') : '#38bdf8';
+      ctx.beginPath(); ctx.arc(fx, fy, sp.isBoss ? 5.2 : 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.1; ctx.stroke();
 
       // Cleaver crosshair dot
       const cx = bx + (cleaver.x - BOARD.x) * sx;
       const cy = by + (cleaver.y - BOARD.y) * sy;
       ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(cx, cy, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+
+      // Tiny helper label inside top-left of radar
+      ctx.font = '800 9px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = boss ? 'rgba(254, 240, 138, 0.85)' : 'rgba(255, 245, 224, 0.72)';
+      ctx.fillText(boss ? 'BOSS RADAR · Bấm lia' : 'MAP ×4 · Bấm để lia', mx + 8, my - 4);
       ctx.restore();
     }
 
     function drawKitchenTowel() {
-      const p = proj(-905, 8, 0);
+      const p = proj(-1825, 16, 0);
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.scale(p.s, p.s * VIEW.tilt);
+      ctx.scale(p.s * 1.24, p.s * VIEW.tilt * 1.24);
       ctx.rotate(-0.14);
       // Dual-layer soft fabric AO shadow
       ctx.fillStyle = 'rgba(10, 3, 0, 0.24)';
@@ -2784,7 +3028,11 @@
       ctx.save();
       roundRectPath(ctx, -80, -210, 160, 420, 10);
       ctx.clip();
-      ctx.drawImage(towelTex, -80, -210);
+      if (hdAssets.linen) {
+        ctx.drawImage(hdAssets.linen, -80, -210, 160, 420);
+      } else {
+        ctx.drawImage(towelTex, -80, -210);
+      }
       ctx.restore();
       ctx.strokeStyle = 'rgba(255,248,236,0.28)';
       ctx.lineWidth = 1.5;
@@ -2970,7 +3218,7 @@
         const sy = Math.floor(BOARD.h * v0);
         const sh = Math.max(1, Math.ceil(BOARD.h * (v1 - v0)) + 1);
         const dh = Math.max(1, pL2.y - pL.y + 0.9);
-        ctx.drawImage(boardBase, 0, sy, BOARD.w, sh, pL.x, pL.y, pR.x - pL.x, dh);
+        ctx.drawImage(isHellMode() ? bossBoardBase : boardBase, 0, sy, BOARD.w, sh, pL.x, pL.y, pR.x - pL.x, dh);
         ctx.drawImage(wetCanvas, 0, sy, BOARD.w, sh, pL.x, pL.y, pR.x - pL.x, dh);
         ctx.drawImage(scarsCanvas, 0, sy, BOARD.w, sh, pL.x, pL.y, pR.x - pL.x, dh);
       }
@@ -2987,14 +3235,14 @@
       ctx.clip();
       const oilG = ctx.createLinearGradient(sheenX - 180 * VIEW.scale, tl.y, sheenX + 180 * VIEW.scale, br.y);
       oilG.addColorStop(0, 'rgba(255,248,220,0)');
-      oilG.addColorStop(0.5, 'rgba(255,246,214,0.07)');
+      oilG.addColorStop(0.5, isHellMode() ? 'rgba(255,214,132,0.09)' : 'rgba(255,246,214,0.07)');
       oilG.addColorStop(1, 'rgba(255,248,220,0)');
       ctx.fillStyle = oilG;
       ctx.fillRect(bl.x, tl.y, br.x - bl.x, bl.y - tl.y);
       ctx.restore();
 
       // Crisp rear sun rim light
-      ctx.strokeStyle = 'rgba(255, 240, 204, 0.44)';
+      ctx.strokeStyle = isHellMode() ? 'rgba(253, 224, 71, 0.42)' : 'rgba(255, 240, 204, 0.44)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(tl.x + 26 * VIEW.scale, tl.y + 2);
@@ -3011,32 +3259,29 @@
       ctx.rotate(p.angle);
 
       if (p.type === 'plate') {
-        ctx.fillStyle = 'rgba(14,5,0,0.38)';
+        ctx.fillStyle = 'rgba(14,5,0,0.40)';
         roundRectPath(ctx, -64, -56, 140, 140, 18); ctx.fill();
-        const pg = ctx.createLinearGradient(-68, -68, 68, 68);
-        pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#f1f5f9'); pg.addColorStop(1, '#d8e1ec');
-        ctx.fillStyle = pg;
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
-        roundRectPath(ctx, -70, -70, 140, 140, 16); ctx.fill(); ctx.stroke();
-        // Hand-painted cobalt wave/floral border + double fine lines
-        ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 4.4;
-        roundRectPath(ctx, -58, -58, 116, 116, 10); ctx.stroke();
-        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
-        roundRectPath(ctx, -46, -46, 92, 92, 6); ctx.stroke();
-        ctx.fillStyle = '#1e40af';
-        for (let m = -34; m <= 34; m += 17) {
-          [[m, -52], [m, 52], [-52, m], [52, m]].forEach(([mx, my]) => {
-            ctx.beginPath(); ctx.arc(mx, my, 2.2, 0, Math.PI * 2); ctx.fill();
-          });
+        if (hdAssets.porcelain) {
+          ctx.save();
+          roundRectPath(ctx, -70, -70, 140, 140, 16);
+          ctx.clip();
+          ctx.drawImage(hdAssets.porcelain, -70, -70, 140, 140);
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2.5;
+          roundRectPath(ctx, -70, -70, 140, 140, 16); ctx.stroke();
+        } else {
+          const pg = ctx.createLinearGradient(-68, -68, 68, 68);
+          pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#f1f5f9'); pg.addColorStop(1, '#d8e1ec');
+          ctx.fillStyle = pg;
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+          roundRectPath(ctx, -70, -70, 140, 140, 16); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 4.4;
+          roundRectPath(ctx, -58, -58, 116, 116, 10); ctx.stroke();
+          ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
+          roundRectPath(ctx, -46, -46, 92, 92, 6); ctx.stroke();
         }
-        [[-50,-50],[50,-50],[50,50],[-50,50]].forEach(([cx,cy]) => {
-          ctx.fillStyle = '#1d4ed8';
-          ctx.beginPath(); ctx.arc(cx, cy, 5.2, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#dbeafe';
-          ctx.beginPath(); ctx.arc(cx, cy, 2.0, 0, Math.PI*2); ctx.fill();
-        });
         // Porcelain specular glaze with subtle warm light pulse
-        ctx.fillStyle = `rgba(255,255,255,${(0.46 + 0.12 * Math.sin(time * 1.4)).toFixed(3)})`;
+        ctx.fillStyle = `rgba(255,255,255,${(0.32 + 0.10 * Math.sin(time * 1.4)).toFixed(3)})`;
         ctx.beginPath(); ctx.ellipse(-18, -22, 34, 15, -0.45, 0, Math.PI*2); ctx.fill();
         if (p.cracks > 0) {
           ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
@@ -3050,18 +3295,21 @@
         }
         ctx.save(); ctx.translate(6, 5); ctx.rotate(0.5); drawMiniChili(); ctx.restore();
       } else if (p.type === 'soyBowl') {
-        ctx.fillStyle = 'rgba(10,3,0,0.46)';
+        ctx.fillStyle = 'rgba(10,3,0,0.48)';
         ctx.beginPath(); ctx.arc(6, 11, 50, 0, Math.PI * 2); ctx.fill();
-        const bg = ctx.createRadialGradient(-14, -14, 8, 0, 0, 50);
-        bg.addColorStop(0, '#57534e'); bg.addColorStop(0.55, '#292524'); bg.addColorStop(1, '#0c0a09');
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(0, 0, 49, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Speckled matte stoneware rim flecks
-        ctx.fillStyle = 'rgba(231, 229, 228, 0.25)';
-        for (let i = 0; i < 14; i++) {
-          const a = i * 0.45;
-          ctx.beginPath(); ctx.arc(Math.cos(a) * 43, Math.sin(a) * 43, 1.3, 0, Math.PI * 2); ctx.fill();
+        if (hdAssets.stoneware) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(0, 0, 49, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(hdAssets.stoneware, -50, -50, 100, 100);
+          ctx.restore();
+          ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, 49, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          const bg = ctx.createRadialGradient(-14, -14, 8, 0, 0, 50);
+          bg.addColorStop(0, '#57534e'); bg.addColorStop(0.55, '#292524'); bg.addColorStop(1, '#0c0a09');
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, 49, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
         // Rich dark-amber soy sauce surface
         const sg = ctx.createRadialGradient(-10, -10, 2, 0, 0, 38);
@@ -3494,6 +3742,63 @@
       ctx.ellipse(2, 5, sp.length * 0.60 * fish.puffScale, sp.width * 0.76 * fish.puffScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // 1b) Monumental glowing boss aura circle & rotating rune sigils underneath the 5 Siêu khó Bosses!
+      if (sp.isBoss) {
+        const auraR = sp.length * (sp.bossTier === 5 ? 0.68 : 0.58) * (1 + 0.045 * Math.sin(time * 3.8));
+        ctx.save();
+        ctx.translate(shadowP.x, shadowP.y + 4 * shadowP.s);
+        ctx.scale(shadowP.s, shadowP.s * VIEW.tilt);
+        ctx.globalCompositeOperation = 'lighter';
+        const ag = ctx.createRadialGradient(0, 0, auraR * 0.22, 0, 0, auraR * 1.18);
+        ag.addColorStop(0, sp.glowColor || 'rgba(250,204,21,0.45)');
+        ag.addColorStop(0.55, sp.glowColor ? sp.glowColor.replace(/0\.\d+\)$/, '0.18)') : 'rgba(250,204,21,0.18)');
+        ag.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath(); ctx.arc(0, 0, auraR * 1.18, 0, Math.PI * 2); ctx.fill();
+
+        // Outer rotating dashed sigil ring
+        ctx.save();
+        ctx.rotate(time * (sp.bossTier === 5 ? 0.68 : 0.42));
+        ctx.strokeStyle = sp.auraColor || '#facc15';
+        ctx.globalAlpha = sp.bossTier === 5 ? 0.78 : 0.58;
+        ctx.lineWidth = sp.bossTier === 5 ? 4.2 : 3.0;
+        ctx.setLineDash([28, 16]);
+        ctx.beginPath(); ctx.arc(0, 0, auraR * 0.96, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        // Cardinal diamond runes around outer ring
+        const runeCount = sp.bossTier === 5 ? 8 : 4;
+        for (let i = 0; i < runeCount; i++) {
+          const a = (i / runeCount) * Math.PI * 2;
+          const rx = Math.cos(a) * auraR * 0.96;
+          const ry = Math.sin(a) * auraR * 0.96;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(rx, ry, sp.bossTier === 5 ? 5.2 : 4.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Counter-rotating inner sacred ring (extra dramatic on Boss 4 & Boss 5!)
+        if (sp.bossTier >= 3) {
+          ctx.save();
+          ctx.rotate(-time * 0.85);
+          ctx.strokeStyle = sp.bossTier === 5 ? '#fef08a' : sp.rimColor;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, auraR * 0.72, 0, Math.PI * 2); ctx.stroke();
+          if (sp.bossTier === 5) {
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+              const a = (i / 6) * Math.PI * 2;
+              const px = Math.cos(a) * auraR * 0.72;
+              const py = Math.sin(a) * auraR * 0.72;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
 
       // 2) Ultra-supreme articulated fish body with squash/stretch, flipAngle & barrel roll
       ctx.save();
@@ -4021,7 +4326,107 @@
         });
       }
 
+      // Grand Boss Crowns / Horns / Sacred Halo (only on the 5 Siêu khó Bosses!)
+      if (sp.isBoss) {
+        ctx.save();
+        // Twin swept majestic horns curving backward off brow
+        [-1, 1].forEach(side => {
+          ctx.fillStyle = sp.hornColor || '#facc15';
+          ctx.strokeStyle = 'rgba(15, 6, 2, 0.72)';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.42, side * halfW * 0.62);
+          ctx.quadraticCurveTo(halfL * 0.14, side * halfW * 1.48, -halfL * 0.24, side * halfW * 1.32);
+          ctx.quadraticCurveTo(halfL * 0.08, side * halfW * 1.08, halfL * 0.28, side * halfW * 0.56);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        });
+
+        // Ornate floating crown crest centered on head
+        ctx.save();
+        ctx.translate(halfL * 0.50, 0);
+        const pulse = 1 + 0.06 * Math.sin(time * 5.2);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = sp.bossTier === 5 ? '#fef08a' : (sp.auraColor || '#facc15');
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2.0;
+        if (sp.crownStyle === 'divine') {
+          // Mythic multi-spired solar emperor crown + jewel core
+          ctx.beginPath();
+          ctx.moveTo(-20, -24); ctx.lineTo(14, -36); ctx.lineTo(-2, -16);
+          ctx.lineTo(28, 0); ctx.lineTo(-2, 16); ctx.lineTo(14, 36);
+          ctx.lineTo(-20, 24); ctx.lineTo(-10, 0);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(2, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(4, -2, 2.8, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.crownStyle === 'flame' || sp.crownStyle === 'shogun') {
+          ctx.beginPath();
+          ctx.moveTo(-14, -20); ctx.lineTo(18, -28); ctx.lineTo(4, -9);
+          ctx.lineTo(24, 0); ctx.lineTo(4, 9); ctx.lineTo(18, 28);
+          ctx.lineTo(-14, 20); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-12, -18); ctx.lineTo(14, -14); ctx.lineTo(2, -4);
+          ctx.lineTo(22, 0); ctx.lineTo(2, 4); ctx.lineTo(14, 14);
+          ctx.lineTo(-12, 18); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Boss glowing iris flame trail
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = sp.glowColor || 'rgba(250,204,21,0.55)';
+        [-1, 1].forEach(side => {
+          ctx.beginPath(); ctx.arc(halfL * 0.62, side * halfW * 0.44, sp.bossTier === 5 ? 16 : 12, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+        ctx.restore();
+      }
+
       ctx.restore();
+
+      // Orbiting energy orbs & dramatic floating Boss nameplate
+      if (sp.isBoss) {
+        const orbCount = sp.bossTier === 5 ? 6 : 3;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < orbCount; i++) {
+          const ang = time * (sp.bossTier === 5 ? 2.4 : 1.7) + (i / orbCount) * Math.PI * 2;
+          const ox = fish.x + Math.cos(ang) * (sp.length * 0.56);
+          const oy = fish.y + Math.sin(ang) * (sp.width * 1.15);
+          const oz = fish.z + 28 + Math.sin(time * 4 + i * 1.3) * 14;
+          const op = proj(ox, oy, oz);
+          const og = ctx.createRadialGradient(op.x, op.y, 1, op.x, op.y, 18 * op.s);
+          og.addColorStop(0, '#ffffff');
+          og.addColorStop(0.35, sp.auraColor || '#facc15');
+          og.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = og;
+          ctx.beginPath(); ctx.arc(op.x, op.y, 18 * op.s, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Compact floating Boss plaque beneath boss feet
+        const plateP = proj(fish.x, fish.y + sp.width * 1.15, 0);
+        const bw = (sp.bossTier === 5 ? 248 : 216) * Math.max(0.75, Math.min(1.1, plateP.s));
+        const bh = 30 * Math.max(0.75, Math.min(1.1, plateP.s));
+        ctx.save();
+        ctx.fillStyle = 'rgba(18, 6, 4, 0.84)';
+        ctx.strokeStyle = sp.auraColor || '#facc15';
+        ctx.lineWidth = 1.8;
+        roundRectPath(ctx, plateP.x - bw * 0.5, plateP.y - bh * 0.5 + 8, bw, bh, 9);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.round(11 * Math.max(0.78, Math.min(1.1, plateP.s)))}px system-ui, -apple-system, sans-serif`;
+        ctx.fillStyle = sp.auraColor || '#fef08a';
+        const tag = sp.unhittable ? `👑 BOSS ${sp.bossTier}/5 · ${sp.name}` : `★ BOSS ${sp.bossTier}/5 · ${sp.name}`;
+        ctx.fillText(tag, plateP.x, plateP.y + 8);
+        ctx.restore();
+      }
     }
 
     function drawFishHalf(h) {
@@ -4273,9 +4678,13 @@
       }
     }
 
-    // ==================== INPUT HANDLING (CHOP + PAN CAMERA) ====================
+    // ==================== INPUT HANDLING (CHOP + 100% MANUAL PAN) ====================
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('pointermove', e => {
+      if (cam.minimapDragging) {
+        jumpCamFromMinimap(e.clientX, e.clientY);
+        return;
+      }
       if (cam.dragging) {
         const cur = screenToEff(e.clientX, e.clientY);
         const start = screenToEff(cam.dragSX, cam.dragSY);
@@ -4286,12 +4695,17 @@
         return;
       }
       const w = unproj(e.clientX, e.clientY);
-      cleaver.targetX = Math.max(-880, Math.min(880, w.x));
-      cleaver.targetY = Math.max(-460, Math.min(460, w.y));
+      cleaver.targetX = Math.max(-1720, Math.min(1720, w.x));
+      cleaver.targetY = Math.max(-860, Math.min(860, w.y));
     });
     canvas.addEventListener('pointerdown', e => {
       if (mode === 'title') return;
-      if (e.button === 2 || e.button === 1) {
+      if (isInsideMinimap(e.clientX, e.clientY)) {
+        cam.minimapDragging = true;
+        jumpCamFromMinimap(e.clientX, e.clientY);
+        return;
+      }
+      if (e.button === 2 || e.button === 1 || (panMode && e.button === 0)) {
         cam.dragging = true;
         cam.dragSX = e.clientX; cam.dragSY = e.clientY;
         cam.dragCX = cam.tx; cam.dragCY = cam.ty;
@@ -4299,9 +4713,12 @@
       }
       if (e.button !== undefined && e.button !== 0) return;
       const w = unproj(e.clientX, e.clientY);
-      triggerChop(Math.max(-880, Math.min(880, w.x)), Math.max(-460, Math.min(460, w.y)));
+      triggerChop(Math.max(-1720, Math.min(1720, w.x)), Math.max(-860, Math.min(860, w.y)));
     });
-    window.addEventListener('pointerup', () => { cam.dragging = false; });
+    window.addEventListener('pointerup', () => {
+      cam.dragging = false;
+      cam.minimapDragging = false;
+    });
     window.addEventListener('keydown', e => {
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         panKeys.add(e.code);
@@ -4314,16 +4731,25 @@
       else if (e.code === 'KeyR') { if (mode !== 'title') { mode = 'playing'; resetFishForStage(true); } }
       else if (e.code === 'KeyM') { toggleMute(); }
       else if (e.code === 'KeyQ') { toggleRotate(); }
-      else if (e.code === 'KeyC') { cam.tx = 0; cam.ty = 0; cam.manualTimer = 0; }
+      else if (e.code === 'KeyP') { togglePanMode(); }
+      else if (e.code === 'KeyU') { if (mode !== 'title') openSkillModal(); }
+      else if (e.code === 'KeyC') { cam.tx = 0; cam.ty = 0; }
       else if (e.code === 'KeyF') {
         cleaver.targetX = fish.x; cleaver.targetY = fish.y; cleaver.x = fish.x; cleaver.y = fish.y;
-        const cl = clampCam(fish.x * 0.55, fish.y * 0.48);
+        const cl = clampCam(fish.x, fish.y);
         cam.tx = cl.x; cam.ty = cl.y;
       }
     });
     window.addEventListener('keyup', e => { panKeys.delete(e.code); });
 
     // ==================== UI CONTROLS & MODALS ====================
+    function togglePanMode() {
+      panMode = !panMode;
+      const btn = document.getElementById('btnPanMode');
+      btn.classList.toggle('rot-active', panMode);
+      showSpeech(panMode ? '✋ Đang bật chế độ Kéo lia cam (bấm P hoặc nút Lia để chém lại)' : '🔪 Đã về chế độ Chém cá!', 1.5);
+    }
+
     function diffClass(id) {
       return id === 'easy' ? 'diff-active-easy'
         : id === 'medium' ? 'diff-active-med'
@@ -4332,7 +4758,7 @@
     }
 
     function isAnyModalOpen() {
-      return ['fishModal', 'knifeModal', 'surrenderModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+      return ['fishModal', 'knifeModal', 'skillModal', 'surrenderModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
     }
 
     function triggerLockShake() {
@@ -4343,11 +4769,20 @@
     }
 
     function updateHUD() {
+      const roster = activeRoster();
       const sp = currentSpecies();
       const diff = currentDiff();
-      document.getElementById('stageBadge').textContent = `Cấp ${stageIndex + 1}/${FISH_SPECIES.length}`;
+      const badgeEl = document.getElementById('stageBadge');
+      if (sp.isBoss) {
+        badgeEl.textContent = `BOSS ${sp.bossTier}/${roster.length}`;
+        badgeEl.className = 'text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-red-700 text-amber-200 shadow-inner';
+      } else {
+        badgeEl.textContent = `Cấp ${stageIndex + 1}/${roster.length}`;
+        badgeEl.className = 'text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-900/12 text-amber-950';
+      }
       document.getElementById('fishNameHud').textContent = sp.name;
       document.getElementById('coinHud').textContent = saveData.coins.toLocaleString('vi-VN');
+      document.getElementById('skillLvBadge').textContent = saveData.recoverSkillLevel;
       document.getElementById('statChops').textContent = totalChops;
       document.getElementById('statHits').textContent = totalHits;
       const rate = totalChops === 0 ? 0 : (totalHits / totalChops) * 100;
@@ -4371,6 +4806,7 @@
         return false;
       }
       difficulty = d;
+      stageIndex = 0;
       document.querySelectorAll('.start-diff').forEach(b => {
         const bd = b.getAttribute('data-start-diff');
         b.classList.remove('border-emerald-600', 'bg-emerald-50', 'border-amber-600', 'bg-amber-50', 'border-orange-600', 'bg-orange-50', 'border-red-700', 'bg-red-50', 'shadow-sm');
@@ -4391,11 +4827,12 @@
       sfx.unlock();
       lockedDiff = difficulty;
       runLocked = true;
+      stageIndex = 0;
       totalChops = 0;
       totalHits = 0;
       missStreak = 0;
       lastSliceTotalSec = 0;
-      cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0; cam.manualTimer = 0;
+      cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0;
       runStartTime = performance.now();
       mode = 'playing';
       closeModals();
@@ -4404,7 +4841,7 @@
       document.getElementById('hudTop').classList.remove('hidden');
       document.getElementById('hudBottom').classList.remove('hidden');
       resetFishForStage(true);
-      showSpeech(lockedDiff === 'hell' ? '🔒 Đã khóa Siêu khó! Giỏi thì chém đi! 😏' : lockedDiff === 'hard' ? '🔒 Đã khóa TB Khó! Coi chừng hụt! 😤' : `🔒 Đã khóa ${currentDiff().label}! Bắt đầu!`, 1.8);
+      showSpeech(lockedDiff === 'hell' ? '🔥 Đấu Trường 5 BOSS Siêu Khó đã mở! Cẩn thận Boss cuối!' : lockedDiff === 'hard' ? '🔒 Đã khóa TB Khó! Coi chừng hụt! 😤' : `🔒 Đã khóa ${currentDiff().label}! Tự lia cam bằng WASD / bản đồ!`, 2.2);
     }
 
     function openSurrenderModal() {
@@ -4436,6 +4873,9 @@
       totalHits = 0;
       stageChops = 0;
       missStreak = 0;
+      stageIndex = 0;
+      panMode = false;
+      document.getElementById('btnPanMode').classList.remove('rot-active');
       mode = 'title';
       closeModals();
       document.body.classList.add('ui-open');
@@ -4454,28 +4894,110 @@
     }
 
     function openFishModal() {
+      const roster = activeRoster();
+      const bossMode = isHellMode();
+      const titleEl = document.getElementById('fishModalTitle');
+      const subEl = document.getElementById('fishModalSub');
       const grid = document.getElementById('fishGrid');
       grid.innerHTML = '';
-      FISH_SPECIES.forEach((sp, i) => {
+
+      if (bossMode) {
+        titleEl.textContent = '👑 Đấu Trường 5 BOSS (Chế Độ Siêu Khó)';
+        subEl.textContent = '5 đại boss huyền thoại trên bàn đá cẩm thạch — Boss cuối bất khả xâm phạm!';
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+      } else {
+        titleEl.textContent = 'Chọn Cá Lên Thớt (24 Cấp Độ)';
+        subEl.textContent = 'Cấp 1 là mức gốc, càng lên cấp cá càng né gắt hơn';
+        grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2.5';
+      }
+
+      roster.forEach((sp, i) => {
         const cleared = saveData.clearedStages.includes(sp.id);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `rounded-2xl p-2.5 border-2 text-left transition cursor-pointer ${i === stageIndex ? 'border-amber-700 bg-amber-50 shadow-sm' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/60'}`;
-        btn.innerHTML = `
-          <div class="flex items-center justify-between gap-1">
-            <span class="font-black text-xs text-stone-900 truncate">${i + 1}. ${sp.name}</span>
-            <span class="inline-block w-3.5 h-3.5 shrink-0 rounded-full border border-stone-900/20" style="background:linear-gradient(135deg, ${sp.topColor}, ${sp.midColor}, ${sp.finTip})"></span>
-          </div>
-          <div class="text-[11px] text-stone-600 mt-0.5 leading-snug line-clamp-2">${sp.desc}</div>
-          <div class="text-[10px] font-bold mt-1 ${cleared ? 'text-emerald-700' : 'text-amber-800'}">
-            ${cleared ? '✓ Đã từng chém' : `Cấp ${i + 1} · +${sp.baseCoins} xu`}
-          </div>`;
+        if (bossMode) {
+          btn.className = `rounded-2xl p-3.5 border-2 text-left transition cursor-pointer ${i === stageIndex ? 'border-amber-500 bg-stone-900 text-amber-50 shadow-lg' : 'border-stone-800/40 bg-stone-900/90 text-stone-100 hover:border-amber-500/80'} ${sp.unhittable ? 'sm:col-span-2 ring-2 ring-amber-400/70' : ''}`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-black uppercase tracking-widest" style="color:${sp.auraColor || '#facc15'}">
+                  ${sp.unhittable ? '👑 BOSS CUỐI 5/5 · BẤT KHẢ XÂM PHẠM' : `★ BOSS ${sp.bossTier}/5 · ${sp.bossTitle}`}
+                </div>
+                <div class="font-black text-base text-white mt-0.5">${sp.name}</div>
+              </div>
+              <span class="inline-block w-9 h-9 shrink-0 rounded-full border-2 border-white/60 shadow-md" style="background:radial-gradient(circle at 30% 30%, ${sp.rimColor}, ${sp.midColor}, ${sp.topColor})"></span>
+            </div>
+            <div class="text-xs text-stone-300 mt-1.5 leading-snug">${sp.desc}</div>
+            <div class="text-[11px] font-extrabold mt-2" style="color:${cleared ? '#4ade80' : '#fde047'}">
+              ${sp.unhittable ? '⚡ Thử thách huyền thoại' : cleared ? '✓ Đã từng hạ gục' : `Thưởng cơ bản: +${sp.baseCoins.toLocaleString('vi-VN')} xu`}
+            </div>`;
+        } else {
+          btn.className = `rounded-2xl p-2.5 border-2 text-left transition cursor-pointer ${i === stageIndex ? 'border-amber-700 bg-amber-50 shadow-sm' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/60'}`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-xs text-stone-900 truncate">${i + 1}. ${sp.name}</span>
+              <span class="inline-block w-3.5 h-3.5 shrink-0 rounded-full border border-stone-900/20" style="background:linear-gradient(135deg, ${sp.topColor}, ${sp.midColor}, ${sp.finTip})"></span>
+            </div>
+            <div class="text-[11px] text-stone-600 mt-0.5 leading-snug line-clamp-2">${sp.desc}</div>
+            <div class="text-[10px] font-bold mt-1 ${cleared ? 'text-emerald-700' : 'text-amber-800'}">
+              ${cleared ? '✓ Đã từng chém' : `Cấp ${i + 1} · +${sp.baseCoins} xu`}
+            </div>`;
+        }
         btn.onclick = () => { stageIndex = i; mode = 'playing'; closeModals(); resetFishForStage(true); };
         grid.appendChild(btn);
       });
       document.body.classList.add('ui-open');
       document.getElementById('fishModal').classList.remove('hidden');
       document.getElementById('fishModal').classList.add('flex');
+    }
+
+    function openSkillModal() {
+      const lv = saveData.recoverSkillLevel;
+      const baseDiff = DIFFICULTIES[activeDiffId()];
+      const curFactor = skillRecoverFactor(lv);
+      const nextFactor = skillRecoverFactor(lv + 1);
+      const curRecover = Math.max(22, Math.round(baseDiff.recoverMs * curFactor));
+      const nextRecover = Math.max(22, Math.round(baseDiff.recoverMs * nextFactor));
+      const curImpact = Math.max(12, Math.round(42 * curFactor));
+      const nextImpact = Math.max(12, Math.round(42 * nextFactor));
+      const cost = skillUpgradeCost(lv);
+      const maxed = lv >= 12;
+
+      document.getElementById('skillCurrentLv').textContent = maxed ? `Cấp ${lv} (Tối đa hiệu ứng)` : `Cấp ${lv}`;
+      document.getElementById('skillProgressBar').style.width = `${Math.min(100, (lv / 12) * 100)}%`;
+      document.getElementById('skillRecoverStat').textContent = `${curRecover} ms`;
+      document.getElementById('skillImpactStat').textContent = `${curImpact} ms`;
+      document.getElementById('skillCoins').textContent = `${saveData.coins.toLocaleString('vi-VN')} xu`;
+      document.getElementById('skillNextPreview').textContent = maxed
+        ? 'Dao đã đạt tốc độ hồi nhanh tối đa — chém siêu mượt không khựng!'
+        : `Lên Cấp ${lv + 1}: Hồi ${curRecover} ms → ${nextRecover} ms · Khựng ${curImpact} ms → ${nextImpact} ms`;
+
+      const buyBtn = document.getElementById('btnBuySkill');
+      const canAfford = saveData.coins >= cost;
+      buyBtn.textContent = maxed ? 'Đã đạt giới hạn tốc độ' : `Nâng cấp Cấp ${lv + 1} · ${cost.toLocaleString('vi-VN')} xu`;
+      buyBtn.disabled = maxed;
+      buyBtn.style.opacity = (maxed || !canAfford) ? '0.6' : '1';
+
+      document.body.classList.add('ui-open');
+      document.getElementById('skillModal').classList.remove('hidden');
+      document.getElementById('skillModal').classList.add('flex');
+    }
+
+    function buyRecoverySkill() {
+      const lv = saveData.recoverSkillLevel;
+      if (lv >= 12) return;
+      const cost = skillUpgradeCost(lv);
+      if (saveData.coins < cost) {
+        showSpeech(`Thiếu ${(cost - saveData.coins).toLocaleString('vi-VN')} xu để nâng cấp hồi dao!`, 1.8);
+        return;
+      }
+      saveData.coins -= cost;
+      saveData.recoverSkillLevel = lv + 1;
+      persistSave();
+      sfx.playSliceWin();
+      spawnFloatingText(cleaver.x, cleaver.y, 85, `⚡ HỒI DAO CẤP ${saveData.recoverSkillLevel}!`, '#facc15', 24, 1.1);
+      updateHUD();
+      openSkillModal();
     }
 
     function openKnifeModal() {
@@ -4513,7 +5035,7 @@
     }
 
     function closeModals() {
-      ['fishModal', 'knifeModal', 'surrenderModal'].forEach(id => {
+      ['fishModal', 'knifeModal', 'skillModal', 'surrenderModal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
         document.getElementById(id).classList.remove('flex');
       });
@@ -4530,27 +5052,43 @@
     document.getElementById('btnCancelSurrender').addEventListener('click', closeModals);
     document.getElementById('btnConfirmSurrender').addEventListener('click', surrenderRun);
     document.getElementById('btnPlay').addEventListener('click', startGame);
+    document.getElementById('btnPanMode').addEventListener('click', togglePanMode);
+    document.getElementById('btnSkillShop').addEventListener('click', openSkillModal);
+    document.getElementById('btnBuySkill').addEventListener('click', buyRecoverySkill);
     document.getElementById('btnRotate').addEventListener('click', toggleRotate);
     document.getElementById('btnRotateStart').addEventListener('click', toggleRotate);
     document.getElementById('btnSound').addEventListener('click', toggleMute);
     document.getElementById('btnRetry').addEventListener('click', () => { mode = 'playing'; resetFishForStage(true); });
     document.getElementById('btnMenu').addEventListener('click', openSurrenderModal);
     document.getElementById('btnNextStage').addEventListener('click', () => {
-      stageIndex = (stageIndex + 1) % FISH_SPECIES.length;
+      stageIndex = (stageIndex + 1) % activeRoster().length;
       mode = 'playing'; resetFishForStage(true);
     });
     document.getElementById('btnFishList').addEventListener('click', openFishModal);
     document.getElementById('btnKnifeShop').addEventListener('click', openKnifeModal);
     document.getElementById('closeFishModal').addEventListener('click', closeModals);
     document.getElementById('closeKnifeModal').addEventListener('click', closeModals);
+    document.getElementById('closeSkillModal').addEventListener('click', closeModals);
 
     window.__GAME_DEBUG__ = {
       setDifficulty, startGame, triggerChop, toggleRotate, surrenderRun, openSurrenderModal,
+      setStage: i => { stageIndex = Math.max(0, Math.min(i, activeRoster().length - 1)); resetFishForStage(true); },
+      grantCoins: n => { saveData.coins += n; persistSave(); updateHUD(); },
+      buyRecoverySkill, skillUpgradeCost,
       isRotated: () => rotated,
       isLocked: () => runLocked,
       getStats: () => ({
         mode, difficulty, lockedDiff, runLocked,
-        runElapsedSec: runLocked ? (mode === 'bonus' ? lastSliceTotalSec : (performance.now() - runStartTime) / 1000) : 0,
+        rosterCount: activeRoster().length,
+        stageIndex,
+        speciesName: currentSpecies().name,
+        isBoss: !!currentSpecies().isBoss,
+        unhittable: !!currentSpecies().unhittable,
+        recoverSkillLevel: saveData.recoverSkillLevel,
+        recoverMs: currentDiff().recoverMs,
+        impactHoldMs: currentDiff().impactHoldMs,
+        coins: saveData.coins,
+        camX: cam.x, camY: cam.y,
         totalChops, totalHits, stageChops, missStreak,
         fishState: fish.state, fishX: fish.x, fishY: fish.y, fishZ: fish.z, boardW: BOARD.w, boardH: BOARD.h,
       }),
