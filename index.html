@@ -137,14 +137,8 @@
       </button>
     </div>
 
-    <!-- Right: Action Buttons including Pan Toggle, Skill, Fish, Knife, Rotate -->
+    <!-- Right: Action Buttons (Skill, Rotate, Fish, Knife, Sound, Retry, Menu) -->
     <div class="flex items-center gap-1.5 pointer-events-auto">
-      <button id="btnPanMode" type="button" title="Bật/tắt kéo lia camera bằng chạm / chuột trái (P)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
-        <svg class="w-4 h-4 text-amber-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><path d="M2 12h20"/><path d="M12 2v20"/>
-        </svg>
-        <span class="hidden sm:inline">Lia</span>
-      </button>
       <button id="btnSkillShop" type="button" title="Nâng cấp hồi dao nhanh (U)" class="wood-pill rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-amber-50 cursor-pointer flex items-center gap-1">
         <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
         <span class="hidden sm:inline">Kỹ năng</span>
@@ -201,7 +195,7 @@
         <button id="btnNextStage" type="button" class="btn-primary rounded-xl px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Màn tiếp →</button>
       </div>
       <div id="hintPill" class="hidden lg:flex wood-pill rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-stone-700">
-        Chuột / Space: Chém · WASD / Chuột phải / Bấm bản đồ: Tự lia cam · C: Giữa · F: Tìm cá · U: Kỹ năng
+        Chuột / Space: Chém · Q: Xoay · U: Kỹ năng · R: Chơi lại · M: Âm thanh
       </div>
     </div>
   </div>
@@ -256,13 +250,13 @@
       </button>
 
       <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-stone-600">
-        <span>Map ×4 tự lia</span>
+        <span>24 loài cá thật</span>
         <span>·</span>
         <span>5 Boss Siêu khó</span>
         <span>·</span>
         <span>10 dao VFX free</span>
         <span>·</span>
-        <span>32 MB HD</span>
+        <span>Siêu mượt</span>
       </div>
     </div>
   </div>
@@ -318,9 +312,9 @@
       </div>
 
       <button id="btnBuySkill" type="button" class="btn-primary w-full rounded-2xl py-3 text-sm font-black tracking-wide cursor-pointer tabular-nums">
-        Nâng cấp · 5.000 xu
+        Nâng cấp · 1.000 xu
       </button>
-      <p class="text-[11px] text-center text-stone-500">Giá tăng đều: 5.000 → 10.000 → 15.000 → 20.000 → ... (10 dao VFX vẫn miễn phí toàn bộ)</p>
+      <p class="text-[11px] text-center text-stone-500">Giá tăng đều: 1.000 → 1.500 → 2.000 → 2.500 → ... (10 dao VFX vẫn miễn phí toàn bộ)</p>
     </div>
   </div>
 
@@ -585,9 +579,9 @@
       'Có vẻ hơi khó ha?', 'Gần rồi... nhưng chưa!'
     ];
 
-    // Chop recovery upgrade cost: 5k, 10k, 15k, 20k, ...
+    // Chop recovery upgrade cost: 1k, 1.5k, 2k, 2.5k, ...
     function skillUpgradeCost(lv = saveData.recoverSkillLevel) {
-      return (lv + 1) * 5000;
+      return 1000 + lv * 500;
     }
     function skillRecoverFactor(lv = saveData.recoverSkillLevel) {
       return Math.pow(0.84, Math.min(Math.max(0, lv), 12));
@@ -811,31 +805,17 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Colossal 4× restaurant butcher-block cutting board (100% manual camera pan!)
-    const BOARD = { x: -1480, y: -680, w: 2960, h: 1360, r: 64, thickness: 48 };
-    const CAM_LIMIT = { x: 1160, y: 560 };
-    const cam = {
-      x: 0, y: 0, tx: 0, ty: 0,
-      dragging: false, dragSX: 0, dragSY: 0, dragCX: 0, dragCY: 0,
-      minimapDragging: false,
-    };
-    let panMode = false; // touch / left-drag pan toggle for mobile & PC convenience
-    const panKeys = new Set();
+    // Classic lightweight single-screen cutting board (zero camera pan, ultra smooth 60 FPS!)
+    const BOARD = { x: -580, y: -260, w: 1160, h: 520, r: 38, thickness: 38 };
     let rotated = false; // universal 90° clockwise software rotation for PC & mobile PE
 
     const VIEW = { w: 1280, h: 720, effW: 1280, effH: 720, scale: 1, cx: 640, cy: 360, tilt: 0.80, dpr: 1 };
-
-    function clampCam(x, y) {
-      return {
-        x: Math.max(-CAM_LIMIT.x, Math.min(CAM_LIMIT.x, x)),
-        y: Math.max(-CAM_LIMIT.y, Math.min(CAM_LIMIT.y, y)),
-      };
-    }
+    let bgCacheDirty = true;
 
     function resize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       VIEW.w = w; VIEW.h = h; VIEW.dpr = dpr;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -843,12 +823,12 @@
       VIEW.effW = rotated ? h : w;
       VIEW.effH = rotated ? w : h;
       const portraitEff = VIEW.effW < VIEW.effH * 0.96;
-      // Keep crisp comfortable zoom so fish & knife stay big while panning across the huge 4× board
-      const worldW = portraitEff ? 1480 : 1420;
+      const worldW = portraitEff ? 1520 : 1560;
       const worldH = portraitEff ? 820 : 760;
       VIEW.scale = Math.min(VIEW.effW / worldW, VIEW.effH / worldH);
       VIEW.cx = VIEW.effW * 0.5;
       VIEW.cy = VIEW.effH * 0.52;
+      bgCacheDirty = true;
     }
     window.addEventListener('resize', resize);
 
@@ -886,33 +866,37 @@
       };
     }
 
-    // Pseudo-3D tabletop perspective projection with smooth camera pan
+    // Lightweight pseudo-3D tabletop perspective projection
     function proj(wx, wy, wz = 0) {
-      const lx = wx - cam.x;
-      const ly = wy - cam.y;
-      const p = 1 + (ly / 1700) * 0.14;
-      const sx = VIEW.cx + lx * p * VIEW.scale;
-      const sy = VIEW.cy + (ly * VIEW.tilt * p - wz * 1.02 * p) * VIEW.scale;
+      const p = 1 + (wy / 1700) * 0.14;
+      const sx = VIEW.cx + wx * p * VIEW.scale;
+      const sy = VIEW.cy + (wy * VIEW.tilt * p - wz * 1.02 * p) * VIEW.scale;
       return { x: sx, y: sy, s: p * VIEW.scale, p };
     }
     function unproj(sx, sy) {
       const eff = screenToEff(sx, sy);
       const ny = (eff.y - VIEW.cy) / VIEW.scale;
       const k = 0.14 / 1700;
-      let ly = ny / VIEW.tilt;
+      let wy = ny / VIEW.tilt;
       for (let i = 0; i < 3; i++) {
-        const p = 1 + ly * k;
-        ly = ny / (VIEW.tilt * p);
+        const p = 1 + wy * k;
+        wy = ny / (VIEW.tilt * p);
       }
-      const p = 1 + ly * k;
-      const lx = (eff.x - VIEW.cx) / (VIEW.scale * p);
-      return { x: lx + cam.x, y: ly + cam.y };
+      const p = 1 + wy * k;
+      const wx = (eff.x - VIEW.cx) / (VIEW.scale * p);
+      return { x: wx, y: wy };
+    }
+    // Viewport culling check so off-screen props/particles/effects are skipped
+    function isInViewport(wx, wy, pad = 90) {
+      const pt = proj(wx, wy, 0);
+      const m = pad * pt.s;
+      return pt.x + m >= 0 && pt.x - m <= VIEW.effW && pt.y + m >= 0 && pt.y - m <= VIEW.effH;
     }
     resize();
 
-    // ==================== PROCEDURAL ULTRA-HD PBR TEXTURES ====================
+    // Lightweight classic procedural wood counter (baked once into bgCache!)
     const woodTex = document.createElement('canvas');
-    woodTex.width = 1024; woodTex.height = 1024;
+    woodTex.width = 768; woodTex.height = 768;
     (function buildWoodCounter() {
       const c = woodTex.getContext('2d');
       const plankCount = 8;
@@ -1048,27 +1032,44 @@
     boardBase.width = BOARD.w; boardBase.height = BOARD.h;
     const bossBoardBase = document.createElement('canvas');
     bossBoardBase.width = BOARD.w; bossBoardBase.height = BOARD.h;
-    const bossCounterTex = document.createElement('canvas');
-    bossCounterTex.width = 1280; bossCounterTex.height = 720;
-    (() => {
-      const g = bossCounterTex.getContext('2d');
-      const bg = g.createLinearGradient(0, 0, 1280, 720);
-      bg.addColorStop(0, '#140c0c'); bg.addColorStop(0.5, '#1f1210'); bg.addColorStop(1, '#090606');
-      g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
-      g.strokeStyle = 'rgba(234, 179, 8, 0.22)'; g.lineWidth = 2;
-      for (let i = 0; i < 16; i++) {
-        g.beginPath();
-        g.moveTo(Math.random() * 1280, Math.random() * 720);
-        g.bezierCurveTo(Math.random() * 1280, Math.random() * 720, Math.random() * 1280, Math.random() * 720, Math.random() * 1280, Math.random() * 720);
-        g.stroke();
-      }
-    })();
+    const hdAssets = { damascus: null, linen: null, porcelain: null, stoneware: null };
 
-    const hdAssets = {
-      walnut: null, oak: null, damascus: null,
-      bossMarble: null, bossBoard: null,
-      linen: null, porcelain: null, stoneware: null,
-    };
+    // Lazy-loaded photorealistic fish WebP sprite cache (ONLY active fish loads immediately!)
+    const fishSpriteCache = {}; // id -> { img, loaded: bool, retries: number }
+    function ensureFishSprite(id) {
+      if (!id) return null;
+      let rec = fishSpriteCache[id];
+      if (!rec) {
+        const img = new Image();
+        img.decoding = 'async';
+        rec = { img, loaded: false, retries: 0 };
+        fishSpriteCache[id] = rec;
+        img.onload = () => { rec.loaded = true; };
+        img.onerror = () => {
+          if (rec.retries < 2) {
+            rec.retries++;
+            setTimeout(() => {
+              if (!rec.loaded) img.src = `assets/fish/${id}.webp?r=${rec.retries}`;
+            }, 1200 * rec.retries);
+          }
+        };
+        img.src = `assets/fish/${id}.webp`;
+      }
+      return rec.loaded ? rec.img : null;
+    }
+    function prefetchNextFishSprite() {
+      const r = activeRoster();
+      const next = r[(stageIndex + 1) % r.length];
+      if (next && !fishSpriteCache[next.id]) {
+        const run = () => ensureFishSprite(next.id);
+        if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1500 });
+        else setTimeout(run, 350);
+      }
+    }
+
+    // Offscreen full-scene static background cache (wood counter + vignette + spices in 1 blit!)
+    const bgCache = document.createElement('canvas');
+    let bgCacheBoss = false;
 
     function buildBoardCanvas(target, isBoss) {
       const c = target.getContext('2d');
@@ -1077,116 +1078,76 @@
       roundRectPath(c, 0, 0, BOARD.w, BOARD.h, BOARD.r);
       c.clip();
 
-      const photo = isBoss ? hdAssets.bossBoard : hdAssets.oak;
-      if (photo) {
-        c.drawImage(photo, 0, 0, BOARD.w, BOARD.h);
-      } else {
-        const staveCount = 16;
-        const sh = BOARD.h / staveCount;
-        const staveTones = isBoss
-          ? [['#3f281b', '#2f1c12'], ['#4a3122', '#382216'], ['#362116', '#28170e'], ['#523726', '#3d271a']]
-          : [['#cb9c62', '#bd8b50'], ['#d4a870', '#c4945a'], ['#c08d52', '#ad7b42'], ['#d9af79', '#ca9a61'], ['#c7975c', '#b6854c']];
-        for (let i = 0; i < staveCount; i++) {
-          const y = i * sh;
-          const [tA, tB] = staveTones[i % staveTones.length];
-          const sg = c.createLinearGradient(0, y, BOARD.w, y + sh);
-          sg.addColorStop(0, tA); sg.addColorStop(0.52, tB); sg.addColorStop(1, tA);
-          c.fillStyle = sg;
-          c.fillRect(0, y, BOARD.w, sh + 1);
-          if (i > 0) {
-            c.fillStyle = isBoss ? 'rgba(10, 4, 2, 0.45)' : 'rgba(54, 28, 8, 0.26)';
-            c.fillRect(0, y - 0.8, BOARD.w, 1.6);
-          }
+      // Lightweight classic horizontal stave oiled-oak (normal) or smoked dark walnut (Siêu khó Boss)
+      const staveCount = 10;
+      const sh = BOARD.h / staveCount;
+      const staveTones = isBoss
+        ? [['#41291c', '#331f14'], ['#4b3122', '#3c2519'], ['#382216', '#2a180f'], ['#513525', '#40281b']]
+        : [['#c99a60', '#bc8a4f'], ['#d3a76f', '#c39359'], ['#bf8c51', '#ac7a41'], ['#d8ae78', '#c99960'], ['#c6965b', '#b5844b']];
+      for (let i = 0; i < staveCount; i++) {
+        const y = i * sh;
+        const [tA, tB] = staveTones[i % staveTones.length];
+        const sg = c.createLinearGradient(0, y, BOARD.w, y + sh);
+        sg.addColorStop(0, tA); sg.addColorStop(0.55, tB); sg.addColorStop(1, tA);
+        c.fillStyle = sg;
+        c.fillRect(0, y, BOARD.w, sh + 1);
+        // Very light subtle grain lines (fast, baked once!)
+        c.strokeStyle = isBoss ? 'rgba(18,8,2,0.16)' : 'rgba(72,38,10,0.08)';
+        c.lineWidth = 1.2;
+        for (let k = 0; k < 5; k++) {
+          const gy = y + ((k + 0.5) / 5) * sh;
+          c.beginPath(); c.moveTo(0, gy); c.quadraticCurveTo(BOARD.w * 0.5, gy + (Math.sin(i * 2 + k) * 4), BOARD.w, gy); c.stroke();
+        }
+        if (i > 0) {
+          c.fillStyle = isBoss ? 'rgba(12,4,2,0.42)' : 'rgba(54,28,8,0.22)';
+          c.fillRect(0, y - 0.6, BOARD.w, 1.2);
         }
       }
 
-      // Studio mineral-oil sheen (warm amber on normal board, dramatic gold-crimson rim on Boss Arena)
-      const lg = c.createRadialGradient(BOARD.w * 0.5, BOARD.h * 0.45, 90, BOARD.w * 0.5, BOARD.h * 0.5, BOARD.w * 0.65);
+      // Soft warm overhead sheen
+      const lg = c.createRadialGradient(BOARD.w * 0.35, BOARD.h * 0.25, 30, BOARD.w * 0.5, BOARD.h * 0.5, BOARD.w * 0.68);
       if (isBoss) {
-        lg.addColorStop(0, 'rgba(255, 224, 150, 0.14)');
-        lg.addColorStop(0.55, 'rgba(120, 20, 10, 0.08)');
-        lg.addColorStop(1, 'rgba(8, 2, 1, 0.52)');
+        lg.addColorStop(0, 'rgba(255, 224, 150, 0.12)');
+        lg.addColorStop(1, 'rgba(10, 3, 1, 0.36)');
       } else {
-        lg.addColorStop(0, 'rgba(255,250,232,0.18)');
-        lg.addColorStop(0.48, 'rgba(255,244,210,0.03)');
-        lg.addColorStop(1, 'rgba(36,16,3,0.28)');
+        lg.addColorStop(0, 'rgba(255, 250, 232, 0.16)');
+        lg.addColorStop(1, 'rgba(36, 16, 3, 0.22)');
       }
       c.fillStyle = lg;
       c.fillRect(0, 0, BOARD.w, BOARD.h);
 
-      // Subtle central combat crest ring on the giant 4× board (helps orientation when panning!)
-      c.save();
-      c.strokeStyle = isBoss ? 'rgba(250, 204, 21, 0.24)' : 'rgba(72, 38, 12, 0.10)';
-      c.lineWidth = isBoss ? 6 : 4;
-      c.beginPath(); c.arc(BOARD.w * 0.5, BOARD.h * 0.5, 260, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = isBoss ? 'rgba(220, 38, 38, 0.20)' : 'rgba(72, 38, 12, 0.06)';
-      c.lineWidth = 3;
-      c.setLineDash([18, 16]);
-      c.beginPath(); c.arc(BOARD.w * 0.5, BOARD.h * 0.5, 390, 0, Math.PI * 2); c.stroke();
-      c.setLineDash([]);
-      // Subtle engraved quadrant guide ticks
-      if (isBoss) {
-        c.strokeStyle = 'rgba(250, 204, 21, 0.18)'; c.lineWidth = 3;
-        [[0, -295, 0, -225], [0, 225, 0, 295], [-295, 0, -225, 0], [225, 0, 295, 0]].forEach(([x1,y1,x2,y2]) => {
-          c.beginPath(); c.moveTo(BOARD.w * 0.5 + x1, BOARD.h * 0.5 + y1); c.lineTo(BOARD.w * 0.5 + x2, BOARD.h * 0.5 + y2); c.stroke();
-        });
-      }
-      c.restore();
-
-      // Routed deep juice groove scaled cleanly for the colossal 4× slab
-      const gx = 92, gy = 54, gw = BOARD.w - 156, gh = BOARD.h - 108, gr = 42;
-      c.strokeStyle = isBoss ? 'rgba(14, 4, 2, 0.78)' : 'rgba(52, 26, 7, 0.58)';
-      c.lineWidth = 22;
-      roundRectPath(c, gx, gy, gw, gh, gr);
-      c.stroke();
-      c.strokeStyle = isBoss ? 'rgba(217, 119, 6, 0.42)' : 'rgba(112, 64, 24, 0.36)';
-      c.lineWidth = 10;
-      roundRectPath(c, gx, gy, gw, gh, gr);
-      c.stroke();
-      c.strokeStyle = isBoss ? 'rgba(254, 240, 138, 0.48)' : 'rgba(255, 240, 200, 0.45)';
-      c.lineWidth = 3.2;
-      roundRectPath(c, gx + 9, gy + 9, gw - 18, gh - 18, gr - 6);
-      c.stroke();
-
-      // Engraved maker mark
-      c.save();
-      c.font = '900 22px system-ui, -apple-system, sans-serif';
-      c.fillStyle = isBoss ? 'rgba(253, 224, 71, 0.62)' : 'rgba(48, 22, 5, 0.52)';
-      const mark = isBoss ? 'ĐẤU TRƯỜNG BOSS · VN' : 'BẾP XỊN · VN';
-      c.fillText(mark, 132, BOARD.h - 82);
-      c.strokeStyle = isBoss ? 'rgba(253, 224, 71, 0.44)' : 'rgba(48, 22, 5, 0.36)';
+      // Classic routed juice groove
+      const gx = 52, gy = 28, gw = BOARD.w - 82, gh = BOARD.h - 56, gr = 24;
+      c.strokeStyle = isBoss ? 'rgba(14,4,2,0.68)' : 'rgba(52,26,7,0.48)';
+      c.lineWidth = 11;
+      roundRectPath(c, gx, gy, gw, gh, gr); c.stroke();
+      c.strokeStyle = isBoss ? 'rgba(217,119,6,0.34)' : 'rgba(255,240,200,0.38)';
       c.lineWidth = 2;
-      c.strokeRect(118, BOARD.h - 110, isBoss ? 290 : 178, 38);
-      c.restore();
+      roundRectPath(c, gx + 4.5, gy + 4.5, gw - 9, gh - 9, gr - 4); c.stroke();
 
-      // Brushed brass/gold corner rivets
-      [[128, 90], [BOARD.w - 94, 90], [BOARD.w - 94, BOARD.h - 90]].forEach(([px, py]) => {
-        c.fillStyle = 'rgba(20, 8, 2, 0.68)';
-        c.beginPath(); c.arc(px, py, 11, 0, Math.PI * 2); c.fill();
-        const pinG = c.createRadialGradient(px - 3, py - 3, 1, px, py, 9.5);
-        pinG.addColorStop(0, '#fef9c3');
-        pinG.addColorStop(0.55, isBoss ? '#f59e0b' : '#eab308');
-        pinG.addColorStop(1, '#78350f');
-        c.fillStyle = pinG;
-        c.beginPath(); c.arc(px, py, 9, 0, Math.PI * 2); c.fill();
+      // Brushed brass corner rivets
+      [[74, 48], [BOARD.w - 48, 48], [BOARD.w - 48, BOARD.h - 48]].forEach(([px, py]) => {
+        c.fillStyle = '#eab308';
+        c.beginPath(); c.arc(px, py, 4.8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fef9c3';
+        c.beginPath(); c.arc(px - 1.5, py - 1.5, 1.5, 0, Math.PI * 2); c.fill();
       });
 
-      // Outer chamfer rim highlight
-      roundRectPath(c, 5, 5, BOARD.w - 10, BOARD.h - 10, BOARD.r - 4);
-      c.strokeStyle = isBoss ? 'rgba(253, 224, 71, 0.48)' : 'rgba(255,244,212,0.48)';
-      c.lineWidth = 4;
-      c.stroke();
+      // Subtle maker mark
+      c.font = '800 12px system-ui, -apple-system, sans-serif';
+      c.fillStyle = isBoss ? 'rgba(253,224,71,0.52)' : 'rgba(48,22,5,0.46)';
+      c.fillText(isBoss ? 'BOSS ARENA · VN' : 'BẾP XỊN · VN', 72, BOARD.h - 42);
 
-      // Left handle cutout with inlaid brushed gold/brass eyelet trim
-      c.fillStyle = isBoss ? '#120806' : '#361d0b';
-      roundRectPath(c, 26, BOARD.h * 0.5 - 92, 38, 184, 19);
-      c.fill();
-      const brassG = c.createLinearGradient(26, BOARD.h * 0.5 - 92, 64, BOARD.h * 0.5 + 92);
-      brassG.addColorStop(0, '#fef08a'); brassG.addColorStop(0.45, '#b45309');
-      brassG.addColorStop(0.75, '#f59e0b'); brassG.addColorStop(1, '#78350f');
-      c.strokeStyle = brassG; c.lineWidth = 6;
-      roundRectPath(c, 26, BOARD.h * 0.5 - 92, 38, 184, 19);
-      c.stroke();
+      // Outer chamfer rim
+      roundRectPath(c, 3, 3, BOARD.w - 6, BOARD.h - 6, BOARD.r - 3);
+      c.strokeStyle = isBoss ? 'rgba(253,224,71,0.38)' : 'rgba(255,244,212,0.42)';
+      c.lineWidth = 2.4; c.stroke();
+
+      // Left handle cutout
+      c.fillStyle = isBoss ? '#140805' : '#361d0b';
+      roundRectPath(c, 14, BOARD.h * 0.5 - 48, 22, 96, 11); c.fill();
+      c.strokeStyle = '#d97706'; c.lineWidth = 3;
+      roundRectPath(c, 14, BOARD.h * 0.5 - 48, 22, 96, 11); c.stroke();
       c.restore();
     }
     function buildBoardTexture() {
@@ -1194,39 +1155,6 @@
       buildBoardCanvas(bossBoardBase, true);
     }
     buildBoardTexture();
-
-    // Load ALL 8 real 4K lossless PNG studio photography textures (~32 MB real asset pack!)
-    function loadHDPhoto(src, onReady) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => onReady(img);
-      img.src = src;
-    }
-    loadHDPhoto('assets/walnut_counter_4k.png', img => {
-      hdAssets.walnut = img;
-      const c = woodTex.getContext('2d');
-      c.drawImage(img, 0, 0, woodTex.width, woodTex.height);
-    });
-    loadHDPhoto('assets/oak_board_4k.png', img => {
-      hdAssets.oak = img;
-      buildBoardCanvas(boardBase, false);
-    });
-    loadHDPhoto('assets/boss_marble_4k.png', img => {
-      hdAssets.bossMarble = img;
-      const c = bossCounterTex.getContext('2d');
-      c.drawImage(img, 0, 0, bossCounterTex.width, bossCounterTex.height);
-    });
-    loadHDPhoto('assets/boss_board_4k.png', img => {
-      hdAssets.bossBoard = img;
-      buildBoardCanvas(bossBoardBase, true);
-    });
-    loadHDPhoto('assets/damascus_steel_hd.png', img => {
-      hdAssets.damascus = img;
-      Object.keys(knifeBladeCache).forEach(k => delete knifeBladeCache[k]);
-    });
-    loadHDPhoto('assets/linen_towel_hd.png', img => { hdAssets.linen = img; });
-    loadHDPhoto('assets/porcelain_plate_hd.png', img => { hdAssets.porcelain = img; });
-    loadHDPhoto('assets/stoneware_soy_hd.png', img => { hdAssets.stoneware = img; });
 
     // Persistent chop scars canvas + fading wet fish puddle canvas
     const scarsCanvas = document.createElement('canvas');
@@ -1466,57 +1394,49 @@
     const slashEffects = [];
     let lastDodgeType = '';
 
-    // Scattered black & green peppercorns, sea-salt pyramids & chili flakes around the huge 4× board
-    const spiceSpecks = Array.from({ length: 148 }, () => {
+    // Classic scattered peppercorns, sea-salt pyramids & chili flakes (baked into bgCache for 60fps!)
+    const spiceSpecks = Array.from({ length: 56 }, () => {
       const side = Math.random();
       let sx, sy;
-      if (side < 0.25) { sx = -1820 + Math.random() * 320; sy = -720 + Math.random() * 1440; }
-      else if (side < 0.5) { sx = 1500 + Math.random() * 320; sy = -720 + Math.random() * 1440; }
-      else if (side < 0.75) { sx = -1460 + Math.random() * 2920; sy = -850 + Math.random() * 155; }
-      else { sx = -1460 + Math.random() * 2920; sy = 705 + Math.random() * 145; }
+      if (side < 0.25) { sx = -760 + Math.random() * 170; sy = -310 + Math.random() * 620; }
+      else if (side < 0.5) { sx = 590 + Math.random() * 170; sy = -310 + Math.random() * 620; }
+      else if (side < 0.75) { sx = -560 + Math.random() * 1120; sy = -360 + Math.random() * 90; }
+      else { sx = -560 + Math.random() * 1120; sy = 278 + Math.random() * 78; }
       const kind = Math.random();
       return {
         x: sx, y: sy,
-        r: 2.2 + Math.random() * 3.0,
+        r: 2.0 + Math.random() * 2.4,
         kind: kind > 0.70 ? 'salt' : kind > 0.44 ? 'greenPepper' : kind > 0.20 ? 'pepper' : 'chili'
       };
     });
 
-    // Ambient sunlit kitchen dust motes
-    const dustMotes = Array.from({ length: 42 }, () => ({
-      x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 3.2,
-      spd: 0.006 + Math.random() * 0.015, phase: Math.random() * Math.PI * 2
+    // Light ambient dust motes
+    const dustMotes = Array.from({ length: 16 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 2.6,
+      spd: 0.006 + Math.random() * 0.012, phase: Math.random() * Math.PI * 2
     }));
 
-    // Props arranged gracefully around the colossal 4× (2960×1360) cutting board
+    // Classic props neatly framing the 1160×520 cutting board
     let props = [];
     function resetProps() {
       props = [
-        // Left flank
-        { type: 'plate', x: -1625, y: -240, r: 82, shake: 0, cracks: 0, angle: -0.08 },
-        { type: 'soyBowl', x: -1615, y: 185, r: 58, shake: 0, splashes: 0, angle: 0.04 },
-        { type: 'chili', x: -1585, y: -490, r: 28, shake: 0, angle: -0.52 },
-        { type: 'chili', x: -1590, y: 460, r: 27, shake: 0, angle: 0.85 },
-        { type: 'garlic', x: -1580, y: 690, r: 28, shake: 0, angle: -0.35 },
-        // Right flank
-        { type: 'lemonDish', x: 1625, y: -240, r: 72, shake: 0, hits: 0, angle: 0.14 },
-        { type: 'herb', x: 1605, y: -440, r: 38, shake: 0, angle: 0.42 },
-        { type: 'scallion', x: 1620, y: -15, r: 48, shake: 0, angle: -0.32 },
-        { type: 'chopsticks', x: 1635, y: 235, r: 62, shake: 0, angle: -0.18 },
-        { type: 'chili', x: 1595, y: 495, r: 29, shake: 0, angle: -1.1 },
-        { type: 'garlic', x: 1575, y: 690, r: 28, shake: 0, angle: 0.12 },
-        // Top rim (visible when panning up!)
-        { type: 'lemonHalf', x: -1120, y: -765, r: 34, shake: 0, angle: 0.28 },
-        { type: 'lemonHalf', x: -1025, y: -775, r: 29, shake: 0, angle: -0.45 },
-        { type: 'tomato', x: -580, y: -770, r: 36, shake: 0, squashed: 0, angle: 0.2 },
-        { type: 'tomato', x: -480, y: -780, r: 30, shake: 0, squashed: 0, angle: -0.35 },
-        { type: 'chili', x: 240, y: -770, r: 28, shake: 0, angle: 0.25 },
-        { type: 'saltBowl', x: 520, y: -775, r: 42, shake: 0, angle: 0 },
-        { type: 'herb', x: 960, y: -768, r: 36, shake: 0, angle: -0.35 },
-        // Bottom rim (visible when panning down!)
-        { type: 'lemonHalf', x: -640, y: 765, r: 32, shake: 0, angle: 0.5 },
-        { type: 'chili', x: 120, y: 768, r: 28, shake: 0, angle: -0.4 },
-        { type: 'saltBowl', x: 760, y: 765, r: 38, shake: 0, angle: 0 },
+        { type: 'plate', x: -682, y: -92, r: 74, shake: 0, cracks: 0, angle: -0.08 },
+        { type: 'soyBowl', x: -676, y: 118, r: 52, shake: 0, splashes: 0, angle: 0.04 },
+        { type: 'lemonDish', x: 682, y: -158, r: 64, shake: 0, hits: 0, angle: 0.14 },
+        { type: 'herb', x: 652, y: -265, r: 34, shake: 0, angle: 0.42 },
+        { type: 'chopsticks', x: 688, y: 122, r: 56, shake: 0, angle: -0.18 },
+        { type: 'lemonHalf', x: -465, y: -312, r: 28, shake: 0, angle: 0.28 },
+        { type: 'lemonHalf', x: -402, y: -320, r: 24, shake: 0, angle: -0.45 },
+        { type: 'tomato', x: -290, y: -312, r: 30, shake: 0, squashed: 0, angle: 0.2 },
+        { type: 'tomato', x: -212, y: -318, r: 26, shake: 0, squashed: 0, angle: -0.35 },
+        { type: 'chili', x: -634, y: -232, r: 26, shake: 0, angle: -0.52 },
+        { type: 'chili', x: -652, y: 242, r: 25, shake: 0, angle: 0.85 },
+        { type: 'chili', x: 648, y: 248, r: 27, shake: 0, angle: -1.1 },
+        { type: 'chili', x: 365, y: -308, r: 25, shake: 0, angle: 0.25 },
+        { type: 'saltBowl', x: 485, y: -312, r: 36, shake: 0, angle: 0 },
+        { type: 'scallion', x: 676, y: -32, r: 44, shake: 0, angle: -0.32 },
+        { type: 'garlic', x: 638, y: 314, r: 26, shake: 0, angle: 0.12 },
+        { type: 'garlic', x: -630, y: 314, r: 24, shake: 0, angle: -0.35 },
       ];
     }
     resetProps();
@@ -1652,6 +1572,8 @@
         resetProps();
       }
       hideSpeech();
+      ensureFishSprite(currentSpecies().id);
+      prefetchNextFishSprite();
       document.getElementById('bonusControls').classList.add('hidden');
       document.getElementById('victoryBanner').classList.add('hidden');
       updateHUD();
@@ -2367,30 +2289,6 @@
       updateCleaver(dt);
       updateFish(dt);
 
-      // 100% MANUAL camera panning — NEVER auto-follows fish (eliminates motion sickness!)
-      if (mode !== 'title') {
-        const panSpd = 880 * dt;
-        let dx = 0, dy = 0;
-        if (panKeys.has('KeyA') || panKeys.has('ArrowLeft')) dx -= 1;
-        if (panKeys.has('KeyD') || panKeys.has('ArrowRight')) dx += 1;
-        if (panKeys.has('KeyW') || panKeys.has('ArrowUp')) dy -= 1;
-        if (panKeys.has('KeyS') || panKeys.has('ArrowDown')) dy += 1;
-        if (dx !== 0 || dy !== 0) {
-          cam.tx += dx * panSpd;
-          cam.ty += dy * panSpd;
-        }
-        const cl = clampCam(cam.tx, cam.ty);
-        cam.tx = cl.x; cam.ty = cl.y;
-        const followRate = (cam.dragging || cam.minimapDragging) ? 22 : 10;
-        cam.x += (cam.tx - cam.x) * Math.min(1, dt * followRate);
-        cam.y += (cam.ty - cam.y) * Math.min(1, dt * followRate);
-      } else {
-        // Steady centered framing on the title screen (no dizzy swaying)
-        cam.tx = 0; cam.ty = 0;
-        cam.x += (cam.tx - cam.x) * Math.min(1, dt * 4.0);
-        cam.y += (cam.ty - cam.y) * Math.min(1, dt * 4.0);
-      }
-
       for (let i = slashEffects.length - 1; i >= 0; i--) {
         slashEffects[i].life -= dt;
         if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
@@ -2764,16 +2662,49 @@
       }
     }
 
-    // ==================== PREMIUM STUDIO RENDERING ====================
+    // ==================== FAST 60-FPS CACHED RENDERING ====================
+    function rebuildBgCache() {
+      const boss = isHellMode();
+      bgCache.width = Math.max(1, Math.floor(VIEW.effW + 80));
+      bgCache.height = Math.max(1, Math.floor(VIEW.effH + 80));
+      const g = bgCache.getContext('2d');
+      g.save();
+      g.translate(40, 40);
+      if (boss) {
+        const bg = g.createLinearGradient(0, 0, VIEW.effW, VIEW.effH);
+        bg.addColorStop(0, '#1c100d'); bg.addColorStop(0.5, '#2b1611'); bg.addColorStop(1, '#120806');
+        g.fillStyle = bg;
+        g.fillRect(-40, -40, VIEW.effW + 80, VIEW.effH + 80);
+      } else {
+        const pat = g.createPattern(woodTex, 'repeat');
+        g.fillStyle = pat;
+        g.fillRect(-40, -40, VIEW.effW + 80, VIEW.effH + 80);
+      }
+      const vig = g.createRadialGradient(VIEW.cx, VIEW.cy * 0.88, 140 * VIEW.scale, VIEW.cx, VIEW.cy, Math.max(VIEW.effW, VIEW.effH) * 0.78);
+      vig.addColorStop(0, boss ? 'rgba(255, 200, 110, 0.14)' : 'rgba(255, 228, 172, 0.18)');
+      vig.addColorStop(0.55, 'rgba(30, 14, 4, 0.04)');
+      vig.addColorStop(1, boss ? 'rgba(4, 1, 0, 0.72)' : 'rgba(14, 5, 1, 0.56)');
+      g.fillStyle = vig;
+      g.fillRect(-40, -40, VIEW.effW + 80, VIEW.effH + 80);
+
+      // Bake kitchen towel & static spice specks once!
+      drawKitchenTowelOn(g);
+      drawSpiceSpecksOn(g);
+      g.restore();
+      bgCacheBoss = boss;
+      bgCacheDirty = false;
+    }
+
     function render() {
+      const boss = isHellMode();
+      if (bgCacheDirty || bgCacheBoss !== boss) rebuildBgCache();
+
       ctx.save();
       ctx.scale(VIEW.dpr, VIEW.dpr);
 
-      // Fill safe backdrop before rotation
-      ctx.fillStyle = isHellMode() ? '#0e0706' : '#3b2211';
+      ctx.fillStyle = boss ? '#120806' : '#3b2211';
       ctx.fillRect(0, 0, VIEW.w, VIEW.h);
 
-      // Apply universal 90° software rotation around viewport center
       if (rotated) {
         ctx.translate(VIEW.w * 0.5, VIEW.h * 0.5);
         ctx.rotate(Math.PI * 0.5);
@@ -2784,71 +2715,52 @@
         ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
       }
 
-      // 1) Rich 4K walnut plank counter (normal) or Imperial Obsidian-Gold Marble (Siêu khó Boss Arena!)
-      ctx.save();
-      const pat = ctx.createPattern(isHellMode() ? bossCounterTex : woodTex, 'repeat');
-      const ox = -cam.x * VIEW.scale;
-      const oy = -cam.y * VIEW.tilt * VIEW.scale;
-      ctx.translate(ox, oy);
-      ctx.fillStyle = pat;
-      ctx.fillRect(-60 - ox, -60 - oy, VIEW.effW + 120, VIEW.effH + 120);
-      ctx.restore();
+      // 1) Cached static background (counter + vignette + towel + spices in ONE drawImage!)
+      ctx.drawImage(bgCache, -40, -40);
 
-      // Warm overhead kitchen studio lighting + deep vignette
-      const vig = ctx.createRadialGradient(VIEW.cx, VIEW.cy * 0.85, 160 * VIEW.scale, VIEW.cx, VIEW.cy, Math.max(VIEW.effW, VIEW.effH) * 0.78);
-      vig.addColorStop(0, 'rgba(255, 228, 172, 0.22)');
-      vig.addColorStop(0.55, 'rgba(30, 14, 4, 0.04)');
-      vig.addColorStop(1, 'rgba(14, 5, 1, 0.62)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(-60, -60, VIEW.effW + 120, VIEW.effH + 120);
-
-      // 1b) Folded striped linen kitchen towel resting on far-left counter edge
-      drawKitchenTowel();
-
-      // 2) Scattered peppercorns, sea-salt pyramids & chili flakes
-      drawSpiceSpecks();
-
-      // 3) Massive artisan oiled-oak butcher-block cutting board
+      // 2) Lightweight oiled-oak / smoked-walnut cutting board (1160×520)
       drawCuttingBoard();
 
-      // 4) Back props
-      props.filter(p => p.y < 140).forEach(drawProp);
+      // 3) Back props (viewport-culled)
+      for (let i = 0; i < props.length; i++) {
+        const p = props[i];
+        if (p.y < 140 && isInViewport(p.x, p.y, p.r + 40)) drawProp(p);
+      }
 
-      // 5) Rings on cutting board
+      // 4) Rings on cutting board
       drawRings();
 
-      // 6) Motion ribbon trail, afterimage ghosts & Detailed Fish (or clean sliced halves)
+      // 5) Motion trail, ghosts & photorealistic WebP fish mesh!
       drawFishTrail();
       if (fish.state === 'sliced') {
-        fish.halves.forEach(drawFishHalf);
+        fish.halves.forEach(h => { if (isInViewport(h.x, h.y, 160)) drawFishHalf(h); });
       } else {
         drawFishGhosts();
         drawFish();
       }
 
-      // 6b) Anime dodge speed-lines burst
       drawSpeedLines();
 
-      // 7) Front props
-      props.filter(p => p.y >= 140).forEach(drawProp);
+      // 6) Front props (viewport-culled)
+      for (let i = 0; i < props.length; i++) {
+        const p = props[i];
+        if (p.y >= 140 && isInViewport(p.x, p.y, p.r + 40)) drawProp(p);
+      }
 
-      // 8) Particles & elemental knife slash VFX (fire, lightning, rainbow, frost, galaxy!)
+      // 7) Particles & elemental knife slash VFX
       drawParticles();
       drawSlashEffects();
 
-      // 9) Master-forged Damascus Cleaver
+      // 8) Damascus Cleaver
       drawCleaver();
 
-      // 10) Floating comic callouts
+      // 9) Floating callouts
       drawFloatingTexts();
 
-      // 11) Diagonal warm window-pane sunbeams, steam wisps & illuminated dust motes
+      // 10) Light atmosphere (no full-screen filmGrain fillrate drain!)
       drawAtmosphere();
 
-      // 11b) Compact pannable arena minimap radar
-      if (mode !== 'title') drawMinimap();
-
-      // 12) Impact flash
+      // 11) Impact flash
       if (flashAlpha > 0.01) {
         ctx.fillStyle = flashColor;
         ctx.globalAlpha = flashAlpha;
@@ -2861,6 +2773,7 @@
 
     function drawSlashEffects() {
       for (const se of slashEffects) {
+        if (!isInViewport(se.x, se.y, 180)) continue;
         const a = Math.max(0, se.life / se.maxLife);
         const p = proj(se.x, se.y, 18);
         ctx.save();
@@ -2927,122 +2840,29 @@
       }
     }
 
-    function getMinimapRect() {
-      const mw = 168, mh = 80;
-      const mx = VIEW.effW - mw - 14;
-      const my = VIEW.effH - mh - 56;
-      return { mx, my, mw, mh, pad: 8 };
-    }
-    function jumpCamFromMinimap(clientX, clientY) {
-      const eff = screenToEff(clientX, clientY);
-      const { mx, my, mw, mh, pad } = getMinimapRect();
-      const nx = Math.max(0, Math.min(1, (eff.x - (mx + pad)) / (mw - pad * 2)));
-      const ny = Math.max(0, Math.min(1, (eff.y - (my + pad)) / (mh - pad * 2)));
-      const cl = clampCam(BOARD.x + nx * BOARD.w, BOARD.y + ny * BOARD.h);
-      cam.tx = cl.x; cam.ty = cl.y;
-    }
-    function isInsideMinimap(clientX, clientY) {
-      if (mode === 'title') return false;
-      const eff = screenToEff(clientX, clientY);
-      const { mx, my, mw, mh } = getMinimapRect();
-      return eff.x >= mx - 10 && eff.x <= mx + mw + 10 && eff.y >= my - 10 && eff.y <= my + mh + 10;
-    }
-
-    function drawMinimap() {
-      const { mx, my, mw, mh, pad } = getMinimapRect();
-      const boss = isHellMode();
-      ctx.save();
-      ctx.fillStyle = boss ? 'rgba(18, 6, 6, 0.84)' : 'rgba(28, 15, 7, 0.78)';
-      ctx.strokeStyle = boss ? 'rgba(250, 204, 21, 0.65)' : 'rgba(255, 224, 172, 0.52)';
-      ctx.lineWidth = 1.6;
-      roundRectPath(ctx, mx, my, mw, mh, 11);
-      ctx.fill(); ctx.stroke();
-
-      const sx = (mw - pad * 2) / BOARD.w;
-      const sy = (mh - pad * 2) / BOARD.h;
-      const bx = mx + pad;
-      const by = my + pad;
-      ctx.fillStyle = boss ? 'rgba(84, 34, 22, 0.65)' : 'rgba(206, 158, 98, 0.44)';
-      ctx.fillRect(bx, by, BOARD.w * sx, BOARD.h * sy);
-
-      // Subtle center crosshair on minimap
-      ctx.strokeStyle = boss ? 'rgba(250,204,21,0.22)' : 'rgba(255,255,255,0.16)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(bx + BOARD.w * sx * 0.5, by); ctx.lineTo(bx + BOARD.w * sx * 0.5, by + BOARD.h * sy); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(bx, by + BOARD.h * sy * 0.5); ctx.lineTo(bx + BOARD.w * sx, by + BOARD.h * sy * 0.5); ctx.stroke();
-
-      // Camera view indicator rectangle
-      const vW = (VIEW.effW / VIEW.scale) * sx;
-      const vH = (VIEW.effH / (VIEW.scale * VIEW.tilt)) * sy;
-      const vx = bx + (cam.x - BOARD.x) * sx - vW * 0.5;
-      const vy = by + (cam.y - BOARD.y) * sy - vH * 0.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 1.3;
-      ctx.strokeRect(
-        Math.max(mx + 2, vx),
-        Math.max(my + 2, vy),
-        Math.min(mw - 4, vW),
-        Math.min(mh - 4, vH)
-      );
-
-      // Fish / Boss glowing dot
-      const sp = currentSpecies();
-      const fx = bx + (fish.x - BOARD.x) * sx;
-      const fy = by + (fish.y - BOARD.y) * sy;
-      ctx.fillStyle = sp.isBoss ? (sp.auraColor || '#ef4444') : '#38bdf8';
-      ctx.beginPath(); ctx.arc(fx, fy, sp.isBoss ? 5.2 : 4.2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.1; ctx.stroke();
-
-      // Cleaver crosshair dot
-      const cx = bx + (cleaver.x - BOARD.x) * sx;
-      const cy = by + (cleaver.y - BOARD.y) * sy;
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
-
-      // Tiny helper label inside top-left of radar
-      ctx.font = '800 9px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = boss ? 'rgba(254, 240, 138, 0.85)' : 'rgba(255, 245, 224, 0.72)';
-      ctx.fillText(boss ? 'BOSS RADAR · Bấm lia' : 'MAP ×4 · Bấm để lia', mx + 8, my - 4);
-      ctx.restore();
-    }
-
-    function drawKitchenTowel() {
-      const p = proj(-1825, 16, 0);
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.scale(p.s * 1.24, p.s * VIEW.tilt * 1.24);
-      ctx.rotate(-0.14);
-      // Dual-layer soft fabric AO shadow
-      ctx.fillStyle = 'rgba(10, 3, 0, 0.24)';
-      roundRectPath(ctx, -70, -200, 166, 424, 16); ctx.fill();
-      ctx.fillStyle = 'rgba(12, 4, 0, 0.42)';
-      roundRectPath(ctx, -75, -206, 160, 420, 12); ctx.fill();
-      // Delicate frayed linen fringe threads along top & bottom hems
-      ctx.strokeStyle = 'rgba(232, 222, 202, 0.72)';
-      ctx.lineWidth = 1.2;
-      for (let fx = -74; fx <= 74; fx += 6) {
-        const len = 7 + ((Math.abs(fx * 7)) % 5);
-        ctx.beginPath(); ctx.moveTo(fx, -210); ctx.lineTo(fx + Math.sin(fx) * 1.6, -210 - len); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(fx, 210); ctx.lineTo(fx - Math.cos(fx) * 1.6, 210 + len); ctx.stroke();
-      }
-      ctx.save();
-      roundRectPath(ctx, -80, -210, 160, 420, 10);
-      ctx.clip();
-      if (hdAssets.linen) {
-        ctx.drawImage(hdAssets.linen, -80, -210, 160, 420);
-      } else {
-        ctx.drawImage(towelTex, -80, -210);
-      }
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(255,248,236,0.28)';
-      ctx.lineWidth = 1.5;
-      roundRectPath(ctx, -80, -210, 160, 420, 10);
-      ctx.stroke();
-      ctx.restore();
+    function drawKitchenTowelOn(g) {
+      const p = proj(-750, 8, 0);
+      g.save();
+      g.translate(p.x, p.y);
+      g.scale(p.s, p.s * VIEW.tilt);
+      g.rotate(-0.14);
+      g.fillStyle = 'rgba(10, 3, 0, 0.28)';
+      roundRectPath(g, -70, -200, 166, 424, 14); g.fill();
+      g.save();
+      roundRectPath(g, -80, -210, 160, 420, 10);
+      g.clip();
+      g.drawImage(towelTex, -80, -210);
+      g.restore();
+      g.strokeStyle = 'rgba(255,248,236,0.28)';
+      g.lineWidth = 1.5;
+      roundRectPath(g, -80, -210, 160, 420, 10);
+      g.stroke();
+      g.restore();
     }
 
     function drawSpeedLines() {
       for (const sl of speedLines) {
+        if (!isInViewport(sl.x, sl.y, 120)) continue;
         const a = Math.max(0, sl.life / sl.maxLife);
         const p1 = proj(sl.x, sl.y, sl.z);
         const p2 = proj(sl.x + Math.cos(sl.angle) * sl.len, sl.y + Math.sin(sl.angle) * sl.len, sl.z);
@@ -3056,76 +2876,45 @@
       }
     }
 
-    function drawSpiceSpecks() {
+    function drawSpiceSpecksOn(g) {
       for (const s of spiceSpecks) {
         const p = proj(s.x, s.y, 0);
         const r = s.r * p.s;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        // Subtle contact shadow under every spice crystal / peppercorn
-        ctx.fillStyle = 'rgba(12, 4, 0, 0.34)';
-        ctx.beginPath(); ctx.ellipse(r * 0.38, r * 0.52, r * 1.05, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        g.save();
+        g.translate(p.x, p.y);
+        g.fillStyle = 'rgba(12, 4, 0, 0.30)';
+        g.beginPath(); g.ellipse(r * 0.38, r * 0.52, r * 1.05, r * 0.72, 0, 0, Math.PI * 2); g.fill();
         if (s.kind === 'salt') {
-          ctx.fillStyle = 'rgba(255,253,248,0.88)';
-          ctx.beginPath();
-          ctx.moveTo(0, -r * 1.05); ctx.lineTo(r, r * 0.65); ctx.lineTo(-r, r * 0.85);
-          ctx.closePath(); ctx.fill();
+          g.fillStyle = 'rgba(255,253,248,0.88)';
+          g.beginPath(); g.moveTo(0, -r * 1.05); g.lineTo(r, r * 0.65); g.lineTo(-r, r * 0.85); g.closePath(); g.fill();
         } else if (s.kind === 'chili') {
-          ctx.fillStyle = 'rgba(185, 28, 28, 0.86)';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, r * 1.48, r * 0.72, s.x * 0.1, 0, Math.PI * 2);
-          ctx.fill();
+          g.fillStyle = 'rgba(185, 28, 28, 0.86)';
+          g.beginPath(); g.ellipse(0, 0, r * 1.48, r * 0.72, s.x * 0.1, 0, Math.PI * 2); g.fill();
         } else if (s.kind === 'greenPepper') {
-          const gp = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.12, 0, 0, r * 1.15);
-          gp.addColorStop(0, '#a3e635');
-          gp.addColorStop(0.45, '#4d7c0f');
-          gp.addColorStop(1, '#1a2e05');
-          ctx.fillStyle = gp;
-          ctx.beginPath(); ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.42)';
-          ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.32, r * 0.28, 0, Math.PI * 2); ctx.fill();
+          g.fillStyle = '#4d7c0f';
+          g.beginPath(); g.arc(0, 0, r * 1.08, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(217,249,157,0.6)';
+          g.beginPath(); g.arc(-r * 0.3, -r * 0.3, r * 0.32, 0, Math.PI * 2); g.fill();
         } else {
-          const bp = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-          bp.addColorStop(0, '#57534e'); bp.addColorStop(0.55, '#1c1917'); bp.addColorStop(1, '#09090b');
-          ctx.fillStyle = bp;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.28)';
-          ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.28, 0, Math.PI * 2); ctx.fill();
+          g.fillStyle = '#1c1917';
+          g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.28)';
+          g.beginPath(); g.arc(-r * 0.3, -r * 0.3, r * 0.28, 0, Math.PI * 2); g.fill();
         }
-        ctx.restore();
+        g.restore();
       }
     }
 
     function drawAtmosphere() {
-      ctx.save();
-      // Diagonal warm window-pane sun-shafts from top-left!
-      ctx.translate(-VIEW.effW * 0.08, -VIEW.effH * 0.18);
-      ctx.rotate(-0.42);
-      const beamGrad = ctx.createLinearGradient(0, 0, 0, VIEW.effH * 1.35);
-      beamGrad.addColorStop(0, 'rgba(255, 246, 214, 0.14)');
-      beamGrad.addColorStop(0.52, 'rgba(255, 234, 182, 0.048)');
-      beamGrad.addColorStop(1, 'rgba(255, 234, 182, 0)');
-      ctx.fillStyle = beamGrad;
-      ctx.fillRect(VIEW.effW * 0.08, 0, VIEW.effW * 0.22, VIEW.effH * 1.4);
-      ctx.fillRect(VIEW.effW * 0.35, 0, VIEW.effW * 0.18, VIEW.effH * 1.4);
-      ctx.restore();
-
-      // Subtle floating backlit dust motes
+      // Lightweight drifting dust motes only (zero full-screen pattern overdraw!)
       ctx.save();
       for (const dm of dustMotes) {
         const pulse = 0.55 + 0.45 * Math.sin(time * 1.6 + dm.phase);
-        ctx.fillStyle = `rgba(255, 248, 224, ${0.28 * pulse})`;
+        ctx.fillStyle = `rgba(255, 248, 224, ${(0.22 * pulse).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(dm.x * VIEW.effW, dm.y * VIEW.effH, dm.r * Math.max(0.6, VIEW.scale), 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
-
-      // Subtle cinematic edge color depth + cached analog film grain overlay
-      ctx.save();
-      const fgPat = ctx.createPattern(filmGrainTex, 'repeat');
-      ctx.fillStyle = fgPat;
-      ctx.fillRect(-60, -60, VIEW.effW + 120, VIEW.effH + 120);
       ctx.restore();
     }
 
@@ -3205,8 +2994,8 @@
       ctx.lineTo(br.x - 18 * VIEW.scale, br.y);
       ctx.stroke();
 
-      // High-res perspective trapezoid sliced rendering (board + wet puddles + chop scars!)
-      const slices = 42;
+      // Lightweight perspective trapezoid sliced rendering (16 slices = silky 60fps!)
+      const slices = 16;
       for (let i = 0; i < slices; i++) {
         const v0 = i / slices;
         const v1 = (i + 1) / slices;
@@ -3634,6 +3423,7 @@
         ctx.restore();
       }
       for (const r of shockRings) {
+        if (!isInViewport(r.x, r.y, r.maxR + 30)) continue;
         const p = proj(r.x, r.y, 0);
         ctx.save();
         ctx.globalAlpha = Math.max(0, r.life / r.maxLife);
@@ -3677,34 +3467,29 @@
     function drawFishGhosts() {
       if (fishGhosts.length === 0) return;
       const sp = currentSpecies();
-      const halfL = sp.length * 0.5;
-      const halfW = sp.width * 0.54;
+      const sprite = ensureFishSprite(sp.id);
+      const drawW = sp.isBoss ? Math.min(395, sp.length * 0.96) : Math.min(305, sp.length * 1.08);
+      const aspect = sprite ? (sprite.naturalHeight / sprite.naturalWidth) : (sp.isBoss ? 0.56 : 0.48);
+      const drawH = drawW * aspect;
       for (const g of fishGhosts) {
+        if (!isInViewport(g.x, g.y, 160)) continue;
         const a = Math.max(0, g.life / g.maxLife);
         const bp = proj(g.x, g.y, g.z);
         const rollSq = Math.max(0.28, Math.abs(Math.cos(g.roll)));
         ctx.save();
-        ctx.globalAlpha = a * 0.34;
+        ctx.globalAlpha = a * 0.30;
         ctx.translate(bp.x, bp.y);
         ctx.scale(bp.s * fish.puffScale, bp.s * fish.puffScale);
         ctx.rotate(g.yaw + g.flipAngle);
         ctx.scale(g.scaleX, g.scaleY * rollSq);
-        const tint = g.dodgeType === 'fakeout' ? '#fde047'
-          : g.dodgeType === 'limbo' ? '#67e8f9'
-          : g.dodgeType === 'barrelRoll' ? '#e0f2fe'
-          : sp.rimColor;
-        ctx.fillStyle = tint;
-        // Echo silhouette: forked tail + streamlined body
-        ctx.beginPath();
-        ctx.moveTo(-halfL * 0.72, 0);
-        ctx.lineTo(-halfL * 1.18, -halfW * 0.92);
-        ctx.lineTo(-halfL * 0.96, 0);
-        ctx.lineTo(-halfL * 1.18, halfW * 0.92);
-        ctx.closePath();
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(0, 0, halfL * 0.94, halfW * 0.92, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (sprite) {
+          ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        } else {
+          ctx.fillStyle = sp.rimColor;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, drawW * 0.44, drawH * 0.32, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
     }
@@ -3714,782 +3499,212 @@
       const shadowP = proj(fish.x, fish.y, 0);
       const bodyP = proj(fish.x, fish.y, fish.z);
       const isDodging = fish.state === 'dodging';
+      const sprite = ensureFishSprite(sp.id);
 
-      // 1) Wet shimmering water film meniscus & feathered radial AO cast shadow
-      const shScale = Math.max(0.36, 1 - fish.z / 340);
+      const drawW = sp.isBoss ? Math.min(395, sp.length * 0.96) : Math.min(305, sp.length * 1.08);
+      const aspect = sprite ? (sprite.naturalHeight / sprite.naturalWidth) : (sp.isBoss ? 0.56 : 0.48);
+      const drawH = drawW * aspect;
+
+      // 1) Grounded soft contact shadow
+      const shScale = Math.max(0.40, 1 - fish.z / 320);
       ctx.save();
-      ctx.translate(shadowP.x + fish.z * 0.19 * shadowP.s, shadowP.y + 10 * shadowP.s);
+      ctx.translate(shadowP.x + fish.z * 0.16 * shadowP.s, shadowP.y + 8 * shadowP.s);
       ctx.scale(shadowP.s * shScale, shadowP.s * VIEW.tilt * shScale);
       ctx.rotate(fish.yaw);
-      if (fish.z < 12) {
-        const wPulse = 0.24 + 0.06 * Math.sin(time * 2.8);
-        const wmG = ctx.createRadialGradient(-8, -6, 6, 0, 0, sp.length * 0.60 * fish.puffScale);
-        wmG.addColorStop(0, `rgba(244, 252, 255, ${wPulse.toFixed(3)})`);
-        wmG.addColorStop(0.58, 'rgba(195, 232, 248, 0.14)');
-        wmG.addColorStop(0.84, 'rgba(255, 255, 255, 0.08)');
-        wmG.addColorStop(1, 'rgba(195, 232, 248, 0)');
-        ctx.fillStyle = wmG;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, sp.length * 0.60 * fish.puffScale, sp.width * 0.80 * fish.puffScale, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const fsG = ctx.createRadialGradient(2, 5, 10, 2, 5, sp.length * 0.60 * fish.puffScale);
-      fsG.addColorStop(0, `rgba(18, 7, 1, ${(0.56 * shScale).toFixed(3)})`);
-      fsG.addColorStop(0.52, `rgba(34, 14, 4, ${(0.30 * shScale).toFixed(3)})`);
-      fsG.addColorStop(1, 'rgba(20, 8, 2, 0)');
+      const fsG = ctx.createRadialGradient(0, 4, 12, 0, 4, drawW * 0.52 * fish.puffScale);
+      fsG.addColorStop(0, `rgba(14, 5, 1, ${(0.52 * shScale).toFixed(3)})`);
+      fsG.addColorStop(0.58, `rgba(28, 11, 2, ${(0.26 * shScale).toFixed(3)})`);
+      fsG.addColorStop(1, 'rgba(14, 5, 1, 0)');
       ctx.fillStyle = fsG;
       ctx.beginPath();
-      ctx.ellipse(2, 5, sp.length * 0.60 * fish.puffScale, sp.width * 0.76 * fish.puffScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, drawW * 0.48 * fish.puffScale, drawH * 0.52 * fish.puffScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // 1b) Monumental glowing boss aura circle & rotating rune sigils underneath the 5 Siêu khó Bosses!
+      // 1b) Sleek lightweight boss halo ring beneath the 5 Siêu khó Bosses
       if (sp.isBoss) {
-        const auraR = sp.length * (sp.bossTier === 5 ? 0.68 : 0.58) * (1 + 0.045 * Math.sin(time * 3.8));
+        const auraR = drawW * (sp.bossTier === 5 ? 0.52 : 0.46) * (1 + 0.03 * Math.sin(time * 3.6));
         ctx.save();
         ctx.translate(shadowP.x, shadowP.y + 4 * shadowP.s);
         ctx.scale(shadowP.s, shadowP.s * VIEW.tilt);
-        ctx.globalCompositeOperation = 'lighter';
-        const ag = ctx.createRadialGradient(0, 0, auraR * 0.22, 0, 0, auraR * 1.18);
-        ag.addColorStop(0, sp.glowColor || 'rgba(250,204,21,0.45)');
-        ag.addColorStop(0.55, sp.glowColor ? sp.glowColor.replace(/0\.\d+\)$/, '0.18)') : 'rgba(250,204,21,0.18)');
-        ag.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = ag;
-        ctx.beginPath(); ctx.arc(0, 0, auraR * 1.18, 0, Math.PI * 2); ctx.fill();
-
-        // Outer rotating dashed sigil ring
-        ctx.save();
-        ctx.rotate(time * (sp.bossTier === 5 ? 0.68 : 0.42));
+        ctx.rotate(time * 0.45);
         ctx.strokeStyle = sp.auraColor || '#facc15';
-        ctx.globalAlpha = sp.bossTier === 5 ? 0.78 : 0.58;
-        ctx.lineWidth = sp.bossTier === 5 ? 4.2 : 3.0;
-        ctx.setLineDash([28, 16]);
-        ctx.beginPath(); ctx.arc(0, 0, auraR * 0.96, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = sp.bossTier === 5 ? 0.72 : 0.52;
+        ctx.lineWidth = sp.bossTier === 5 ? 3.2 : 2.2;
+        ctx.setLineDash([22, 14]);
+        ctx.beginPath(); ctx.arc(0, 0, auraR, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
-        // Cardinal diamond runes around outer ring
-        const runeCount = sp.bossTier === 5 ? 8 : 4;
-        for (let i = 0; i < runeCount; i++) {
-          const a = (i / runeCount) * Math.PI * 2;
-          const rx = Math.cos(a) * auraR * 0.96;
-          const ry = Math.sin(a) * auraR * 0.96;
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(rx, ry, sp.bossTier === 5 ? 5.2 : 4.0, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-
-        // Counter-rotating inner sacred ring (extra dramatic on Boss 4 & Boss 5!)
-        if (sp.bossTier >= 3) {
-          ctx.save();
-          ctx.rotate(-time * 0.85);
-          ctx.strokeStyle = sp.bossTier === 5 ? '#fef08a' : sp.rimColor;
-          ctx.globalAlpha = 0.55;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.arc(0, 0, auraR * 0.72, 0, Math.PI * 2); ctx.stroke();
-          if (sp.bossTier === 5) {
-            ctx.beginPath();
-            for (let i = 0; i < 6; i++) {
-              const a = (i / 6) * Math.PI * 2;
-              const px = Math.cos(a) * auraR * 0.72;
-              const py = Math.sin(a) * auraR * 0.72;
-              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            }
-            ctx.closePath(); ctx.stroke();
-          }
-          ctx.restore();
-        }
         ctx.restore();
       }
 
-      // 2) Ultra-supreme articulated fish body with squash/stretch, flipAngle & barrel roll
+      // 2) Animated 24-strip mesh bending of the REAL photorealistic WebP fish sprite!
       ctx.save();
       ctx.translate(bodyP.x, bodyP.y);
       ctx.scale(bodyP.s * fish.puffScale, bodyP.s * fish.puffScale);
       ctx.rotate(fish.yaw + fish.flipAngle);
       const rollCos = Math.cos(fish.roll);
-      const rollSq = Math.max(0.28, Math.abs(rollCos));
-      ctx.scale(fish.scaleX, fish.scaleY * rollSq);
+      const rollSq = Math.max(0.26, Math.abs(rollCos));
       const deadFlip = rollCos < 0;
-      const flexAmp = isDodging ? 25 : fish.state === 'performing' ? 14 : 7.8;
-      const wig = Math.sin(fish.wiggle) * flexAmp;
-      const midFlex = Math.sin(fish.wiggle - 0.9) * (flexAmp * 0.28);
-      const halfL = sp.length * 0.5;
-      const halfW = sp.width * 0.54;
+      ctx.scale(fish.scaleX, (deadFlip ? -1 : 1) * fish.scaleY * rollSq);
 
-      // Golden prayer aura behind Redfin!
+      // Golden prayer rays behind Redfin
       if (fish.state === 'performing' && fish.perfType === 'pray') {
         ctx.save();
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.30)';
-        for (let i = 0; i < 12; i++) {
-          ctx.rotate(Math.PI / 6);
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -142); ctx.lineTo(10, -142); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
+        for (let i = 0; i < 10; i++) {
+          ctx.rotate(Math.PI / 5);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -135); ctx.lineTo(10, -135); ctx.closePath(); ctx.fill();
         }
         ctx.restore();
       }
 
-      // A) Broad scalloped forked caudal tail fin with curved bony rays & frosted rim
-      ctx.save();
-      ctx.translate(-halfL * 0.84, wig * 0.52);
-      ctx.rotate(wig * 0.036);
-      const tailLen = sp.trait === 'rhythm' ? 58 : 50;
-      const tg = ctx.createLinearGradient(10, 0, -tailLen, 0);
-      tg.addColorStop(0, 'rgba(230, 120, 120, 0.38)');
-      tg.addColorStop(0.14, sp.finColor);
-      tg.addColorStop(0.68, sp.finTip);
-      tg.addColorStop(0.92, 'rgba(248, 252, 255, 0.65)');
-      tg.addColorStop(1, 'rgba(255, 255, 255, 0.35)');
-      ctx.fillStyle = tg;
-      ctx.beginPath();
-      ctx.moveTo(8, -halfW * 0.14);
-      ctx.bezierCurveTo(-10, -halfW * 0.38, -28, -halfW * 0.82, -tailLen, -halfW * 1.18);
-      ctx.quadraticCurveTo(-tailLen * 0.58, -halfW * 0.32, -tailLen * 0.62, 0);
-      ctx.quadraticCurveTo(-tailLen * 0.58, halfW * 0.32, -tailLen, halfW * 1.18);
-      ctx.bezierCurveTo(-28, halfW * 0.82, -10, halfW * 0.38, 8, halfW * 0.14);
-      ctx.closePath();
-      ctx.fill();
-      // Subtle translucent edge contour
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-      // Leading outer bony spines (darker depth + top highlight)
-      [-1, 1].forEach(s => {
-        ctx.strokeStyle = 'rgba(12, 22, 34, 0.36)'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(6, s * 2); ctx.quadraticCurveTo(-18, s * halfW * 0.58, -tailLen + 3, s * halfW * 1.12); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)'; ctx.lineWidth = 1.0;
-        ctx.beginPath(); ctx.moveTo(5, s * 1); ctx.quadraticCurveTo(-18, s * halfW * 0.52, -tailLen + 4, s * halfW * 1.06); ctx.stroke();
-      });
-      // 11 delicate curved fin rays with subtle groove shadows
-      for (let r = -5; r <= 5; r++) {
-        const u = r / 5;
-        const endX = -tailLen * (0.64 + Math.abs(u) * 0.34);
-        const endY = u * halfW * 1.08;
-        ctx.strokeStyle = 'rgba(15, 28, 42, 0.22)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(4, u * 3); ctx.quadraticCurveTo(endX * 0.48, endY * 0.42, endX, endY); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 0.85;
-        ctx.beginPath(); ctx.moveTo(4, u * 3 - 0.8); ctx.quadraticCurveTo(endX * 0.48, endY * 0.42 - 0.8, endX, endY - 0.8); ctx.stroke();
-      }
-      ctx.restore();
-
-      // B) Rear paired pelvic/ventral fins (subtle anatomical depth!)
-      [-1, 1].forEach(side => {
-        ctx.save();
-        ctx.translate(-halfL * 0.34, side * halfW * 0.62 + midFlex * 0.48);
-        ctx.rotate(side * (0.58 + Math.sin(fish.wiggle * 1.2 + 0.8) * 0.22));
-        const pvg = ctx.createLinearGradient(0, 0, -14, side * 16);
-        pvg.addColorStop(0, sp.finColor);
-        pvg.addColorStop(0.75, sp.finTip);
-        pvg.addColorStop(1, 'rgba(255,255,255,0.40)');
-        ctx.fillStyle = pvg;
-        ctx.beginPath();
-        ctx.moveTo(4, 0);
-        ctx.quadraticCurveTo(-4, side * 18, -19, side * 14);
-        ctx.quadraticCurveTo(-12, side * 5, -6, 0);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 0.9;
-        for (let r = 0; r < 3; r++) {
-          ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(-14 + r * 4.5, side * 12.5); ctx.stroke();
+      const flexAmp = isDodging ? 18 : fish.state === 'performing' ? 10 : 5.2;
+      if (sprite) {
+        const sw = sprite.naturalWidth;
+        const sh = sprite.naturalHeight;
+        const strips = 24;
+        const dstStripW = drawW / strips;
+        const srcStripW = sw / strips;
+        const halfW = drawW * 0.5;
+        const halfH = drawH * 0.5;
+        for (let i = 0; i < strips; i++) {
+          const u = (i + 0.5) / strips;
+          const amp = (1 - u) * (1 - u) * flexAmp;
+          const dy = Math.sin(fish.wiggle - u * 3.4) * amp;
+          const sx = i * srcStripW;
+          const dx = -halfW + i * dstStripW;
+          ctx.drawImage(
+            sprite,
+            sx, 0, srcStripW + 0.65, sh,
+            dx, -halfH + dy, dstStripW + 0.85, drawH
+          );
         }
-        ctx.restore();
-      });
 
-      // C) Articulated translucent pectoral fins with socket shadow & rosy blush base
-      const finFlap = Math.sin(fish.wiggle * 1.3) * 0.30 + (fish.perfType === 'pray' ? -0.78 : 0);
-      [-1, 1].forEach(side => {
-        ctx.save();
-        ctx.translate(halfL * 0.19, side * halfW * 0.72 + midFlex * 0.5);
-        ctx.rotate(side * (0.44 + finFlap));
-        // Soft fin socket shadow against flank
-        ctx.fillStyle = 'rgba(10, 18, 28, 0.28)';
-        ctx.beginPath(); ctx.ellipse(2, side * 2, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
-        const fg = ctx.createLinearGradient(2, 0, -24, side * 34);
-        fg.addColorStop(0, 'rgba(235, 130, 130, 0.48)');
-        fg.addColorStop(0.22, sp.finColor);
-        fg.addColorStop(0.76, sp.finTip);
-        fg.addColorStop(1, 'rgba(255,255,255,0.58)');
-        ctx.fillStyle = fg;
-        ctx.beginPath();
-        ctx.moveTo(6, -side * 2);
-        ctx.bezierCurveTo(10, side * 18, -12, side * 33, -32, side * 22);
-        ctx.bezierCurveTo(-24, side * 10, -14, side * 2, -6, -side * 2);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 1.0; ctx.stroke();
-        for (let r = -2; r <= 3; r++) {
-          ctx.strokeStyle = 'rgba(15,28,42,0.22)'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8 + r * 3.8, side * 12, -16 + r * 5.2, side * 25 - Math.abs(r) * side * 2.2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,255,255,0.44)'; ctx.lineWidth = 0.75;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8 + r * 3.8, side * 11, -16 + r * 5.2, side * 24 - Math.abs(r) * side * 2.2); ctx.stroke();
-        }
-        ctx.restore();
-      });
-
-      // D) Flexing S-curve sculpted volumetric 3D body silhouette
-      const buildBodyPath = () => {
-        ctx.beginPath();
-        ctx.moveTo(halfL * 1.03, midFlex * 0.14);
-        ctx.bezierCurveTo(halfL * 0.80, -halfW * 1.32 + midFlex, -halfL * 0.34, -halfW * 1.22 + midFlex * 0.6, -halfL * 0.90, wig * 0.52);
-        ctx.bezierCurveTo(-halfL * 0.34, halfW * 1.22 + midFlex * 0.6, halfL * 0.80, halfW * 1.32 + midFlex, halfL * 1.03, midFlex * 0.14);
-        ctx.closePath();
-      };
-
-      const bg = ctx.createLinearGradient(0, -halfW * 1.24, 0, halfW * 1.24);
-      if (deadFlip) {
-        bg.addColorStop(0, sp.bellyColor);
-        bg.addColorStop(0.32, '#ffffff');
-        bg.addColorStop(0.68, sp.bellyColor);
-        bg.addColorStop(1, sp.midColor);
-      } else {
-        bg.addColorStop(0.00, sp.topColor);
-        bg.addColorStop(0.22, sp.midColor);
-        bg.addColorStop(0.46, sp.rimColor);
-        bg.addColorStop(0.74, sp.bellyColor);
-        bg.addColorStop(0.92, '#d8e2e8');
-        bg.addColorStop(1.00, sp.topColor);
-      }
-      ctx.fillStyle = bg;
-      buildBodyPath();
-      ctx.fill();
-
-      // E) Clipped ultra-supreme internal anatomy: myomere ribs, species markings, curved scales, wet sheen, gill lamellae!
-      ctx.save();
-      ctx.clip();
-
-      // Subtle fleshy muscular myomere chevron rib shadows beneath skin
-      ctx.strokeStyle = 'rgba(10, 20, 32, 0.08)';
-      ctx.lineWidth = 4.2;
-      for (let mx = -halfL * 0.68; mx <= halfL * 0.28; mx += 16) {
-        ctx.beginPath();
-        ctx.moveTo(mx + 6, -halfW * 1.1);
-        ctx.lineTo(mx - 6, midFlex * 0.4);
-        ctx.lineTo(mx + 6, halfW * 1.1);
-        ctx.stroke();
-      }
-
-      // Contour-following high-density iridescent overlapping pearl scales!
-      const shimmerHue = Math.round(192 + Math.sin(time * 2.2 + fish.yaw) * 42);
-      const scaleStepX = 11.2, scaleStepY = 10.6;
-      for (let sx = -halfL * 0.72; sx <= halfL * 0.34; sx += scaleStepX) {
-        const uBody = (sx - halfL * 0.12) / (halfL * 1.04);
-        const spanY = halfW * 1.18 * Math.sqrt(Math.max(0.08, 1 - uBody * uBody * 0.94));
-        const offset = (Math.round(sx / scaleStepX) % 2) * (scaleStepY * 0.5);
-        for (let sy = -spanY + offset; sy <= spanY; sy += scaleStepY) {
-          const rScale = 6.2 + (1 - Math.abs(sy) / Math.max(10, spanY)) * 1.5;
-          const hl = Math.sin(sx * 0.065 + sy * 0.095 + time * 2.1 + fish.yaw) > 0.36;
-          // Recessed pocket shadow behind scale
-          ctx.fillStyle = 'rgba(8, 16, 28, 0.16)';
-          ctx.beginPath(); ctx.arc(sx + 1.1, sy + 0.5, rScale, -0.84, 0.84); ctx.fill();
-          // Pearlescent translucent tile
-          ctx.fillStyle = hl
-            ? (sp.id === 'rainbow' ? `hsla(${Math.round((shimmerHue + sx * 1.8) % 360)}, 85%, 78%, 0.28)` : `hsla(${shimmerHue}, 82%, 86%, 0.24)`)
-            : 'rgba(255,255,255,0.05)';
-          ctx.beginPath(); ctx.arc(sx - 0.8, sy, rScale, -0.82, 0.82); ctx.fill();
-          // Crisp dark margin + wet specular rim
-          ctx.strokeStyle = 'rgba(10, 18, 28, 0.24)'; ctx.lineWidth = 1.0;
-          ctx.beginPath(); ctx.arc(sx, sy, rScale + 0.2, -0.86, 0.86); ctx.stroke();
-          ctx.strokeStyle = hl ? 'rgba(255, 255, 255, 0.56)' : 'rgba(255, 255, 255, 0.20)'; ctx.lineWidth = 0.85;
-          ctx.beginPath(); ctx.arc(sx - 1.0, sy, rScale - 0.4, -0.76, 0.76); ctx.stroke();
-        }
-      }
-
-      // Species-authentic organic dorsal markings & iridescent patches!
-      if (sp.id === 'silverfin') {
-        for (let i = 0; i < 14; i++) {
-          ctx.fillStyle = 'rgba(12, 34, 52, 0.24)';
-          ctx.beginPath(); ctx.ellipse(-halfL * 0.62 + i * 11, -halfW * (0.48 + (i % 3) * 0.18) + midFlex * 0.4, 3.6, 2.2, 0.2, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (sp.id === 'redfin') {
-        [[-0.36, -0.32, 16, 10], [-0.08, 0.22, 14, 9], [0.16, -0.45, 13, 8], [-0.52, 0.16, 11, 7]].forEach(([bx, by, rx, ry]) => {
-          ctx.fillStyle = 'rgba(153, 27, 27, 0.34)';
-          ctx.beginPath(); ctx.ellipse(halfL * bx, halfW * by + midFlex * 0.4, rx, ry, -0.25, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (sp.id === 'goldfish') {
-        [[-0.28, -0.28, 22, 14], [0.06, 0.18, 18, 11], [-0.52, 0.08, 14, 9]].forEach(([bx, by, rx, ry]) => {
-          ctx.fillStyle = 'rgba(255, 248, 220, 0.36)';
-          ctx.beginPath(); ctx.ellipse(halfL * bx, halfW * by + midFlex * 0.4, rx, ry, 0.3, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (sp.id === 'rainbow') {
-        const rbG = ctx.createLinearGradient(-halfL * 0.72, 0, halfL * 0.38, 0);
-        rbG.addColorStop(0, 'rgba(244, 63, 94, 0.36)');
-        rbG.addColorStop(0.32, 'rgba(250, 204, 21, 0.34)');
-        rbG.addColorStop(0.66, 'rgba(56, 189, 248, 0.38)');
-        rbG.addColorStop(1, 'rgba(232, 121, 249, 0.36)');
-        ctx.fillStyle = rbG;
-        ctx.fillRect(-halfL * 0.78, -halfW * 0.24 + midFlex * 0.4, halfL * 1.18, halfW * 0.48);
-      } else if (sp.id === 'snakehead' || sp.id === 'loach') {
-        ctx.fillStyle = 'rgba(24, 22, 14, 0.30)';
-        for (let sx = -halfL * 0.56; sx <= halfL * 0.30; sx += 21) {
-          ctx.beginPath();
-          ctx.moveTo(sx - 6, -halfW * 1.1); ctx.lineTo(sx + 6, -halfW * 1.1);
-          ctx.lineTo(sx - 2, halfW * 0.25 + midFlex * 0.4); ctx.lineTo(sx - 12, halfW * 0.15 + midFlex * 0.4);
-          ctx.closePath(); ctx.fill();
-        }
-      } else if (sp.id === 'puffer') {
-        for (let i = 0; i < 18; i++) {
-          const px = -halfL * 0.45 + (i * 19) % (halfL * 0.85);
-          const py = ((i * 29) % 60 - 30) / 36 * halfW;
-          ctx.fillStyle = 'rgba(92, 58, 6, 0.32)';
-          ctx.beginPath(); ctx.arc(px, py + midFlex * 0.4, 4.2 + (i % 3) * 1.4, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (sp.stripe) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 4.5;
-        for (let sx = -halfL * 0.48; sx <= halfL * 0.35; sx += 24) {
-          ctx.beginPath(); ctx.moveTo(sx, -halfW * 1.15); ctx.quadraticCurveTo(sx - 10, midFlex, sx, halfW * 1.15); ctx.stroke();
-        }
-      }
-
-      // Warm honey-oak bounce light reflecting onto curved lower belly
-      const wbG = ctx.createLinearGradient(0, halfW * 0.34, 0, halfW * 1.24);
-      wbG.addColorStop(0, 'rgba(232, 178, 112, 0)');
-      wbG.addColorStop(1, 'rgba(232, 178, 112, 0.26)');
-      ctx.fillStyle = wbG;
-      ctx.fillRect(-halfL, halfW * 0.34, halfL * 2, halfW * 0.92);
-
-      // Subtle dorsal crest darkening for strong cylindrical 3D curvature
-      const dShade = ctx.createLinearGradient(0, -halfW * 1.25, 0, -halfW * 0.35);
-      dShade.addColorStop(0, 'rgba(8, 14, 24, 0.38)');
-      dShade.addColorStop(1, 'rgba(8, 14, 24, 0)');
-      ctx.fillStyle = dShade;
-      ctx.fillRect(-halfL, -halfW * 1.25, halfL * 2, halfW * 0.9);
-
-      // Shimmering dotted lateral sensory line following S-curve!
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.40)'; ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.35, -halfW * 0.10 + midFlex * 0.4);
-      ctx.quadraticCurveTo(-halfL * 0.12, -halfW * 0.20 + midFlex, -halfL * 0.84, wig * 0.48);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(18, 30, 44, 0.32)';
-      for (let d = 0; d < 12; d++) {
-        const u = d / 11;
-        const lx = halfL * 0.34 - u * halfL * 1.1;
-        const ly = -halfW * (0.11 + Math.sin(u * Math.PI) * 0.08) + midFlex * (1 - u) * 0.4 + wig * u * 0.45;
-        ctx.beginPath(); ctx.arc(lx, ly, 1.1, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Glossy wet studio clearcoat reflection ribbons along upper flank & shoulder!
-      const wetG = ctx.createLinearGradient(0, -halfW * 0.95, 0, -halfW * 0.02);
-      wetG.addColorStop(0, 'rgba(255,255,255,0.62)');
-      wetG.addColorStop(0.55, 'rgba(255,255,255,0.22)');
-      wetG.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = wetG;
-      ctx.beginPath();
-      ctx.ellipse(halfL * 0.12, -halfW * 0.46 + midFlex * 0.45, halfL * 0.64, halfW * 0.24, -0.05, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.52)';
-      ctx.beginPath();
-      ctx.ellipse(halfL * 0.56, -halfW * 0.58 + midFlex * 0.2, halfL * 0.14, halfW * 0.12, 0.22, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Delicate golden sunlight rim bounce along top edge
-      ctx.strokeStyle = 'rgba(255, 248, 224, 0.46)'; ctx.lineWidth = 3.8;
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.88, -halfW * 0.58 + midFlex * 0.35);
-      ctx.quadraticCurveTo(0, -halfW * 1.15 + midFlex, -halfL * 0.80, -halfW * 0.18 + wig * 0.38);
-      ctx.stroke();
-
-      // Multi-layered gill operculum with deep cavity & living breathing crimson lamellae!
-      const breathOpen = 0.5 + 0.5 * Math.sin(time * 4.6 + fish.wiggle * 0.2);
-      ctx.save();
-      ctx.translate(halfL * 0.34, midFlex * 0.24);
-      // Dark recessed gill cavity slit
-      ctx.strokeStyle = `rgba(38, 8, 14, ${(0.52 + breathOpen * 0.28).toFixed(2)})`;
-      ctx.lineWidth = 4.6 + breathOpen * 1.8;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(0, 0, halfW * 0.68, Math.PI * 0.68, Math.PI * 1.32); ctx.stroke();
-      // Feathered rosy-crimson inner gill lamellae filaments peeking as fish breathes!
-      ctx.strokeStyle = `rgba(225, 68, 88, ${(0.42 + breathOpen * 0.42).toFixed(2)})`;
-      ctx.lineWidth = 2.0;
-      for (let gl = 0; gl < 3; gl++) {
-        ctx.beginPath();
-        ctx.arc(gl * 2.2 - 1, 0, halfW * 0.65, Math.PI * (0.76 + gl * 0.04), Math.PI * (1.24 - gl * 0.04));
-        ctx.stroke();
-      }
-      // Sculpted bony operculum lip & bright wet rim ridge
-      ctx.strokeStyle = 'rgba(10, 18, 28, 0.56)'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(1.8, 0, halfW * 0.69, Math.PI * 0.66, Math.PI * 1.34); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(-2.0, 0, halfW * 0.68, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
-      ctx.restore();
-
-      // Subtle sculpted nostril pit + fleshy mouth (deep gasping "O" in panic!)
-      ctx.fillStyle = 'rgba(10, 16, 26, 0.62)';
-      ctx.beginPath(); ctx.ellipse(halfL * 0.79, -halfW * 0.22, 3.3, 2.1, -0.22, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.arc(halfL * 0.785, -halfW * 0.24, 2.8, Math.PI * 1.0, Math.PI * 1.85); ctx.stroke();
-
-      if (fish.eyePanic > 0.40 && isDodging) {
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.ellipse(halfL * 0.92, 2, 7.2, 9.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#7f1d1d';
-        ctx.beginPath(); ctx.ellipse(halfL * 0.89, 2, 4.0, 5.2, 0, 0, Math.PI * 2); ctx.fill();
-      } else if (fish.smugTimer > 0 && !isDodging && fish.state !== 'playDead') {
-        // Cheeky smirk after pulling off a smooth dodge!
-        ctx.strokeStyle = 'rgba(12, 18, 30, 0.70)'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(halfL * 0.99, 0); ctx.quadraticCurveTo(halfL * 0.88, 11, halfL * 0.78, 3); ctx.stroke();
-      } else {
-        ctx.strokeStyle = 'rgba(12, 20, 32, 0.54)'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(halfL * 1.01, 2); ctx.quadraticCurveTo(halfL * 0.89, 8.5, halfL * 0.82, 1); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(halfL * 0.99, 0.5); ctx.quadraticCurveTo(halfL * 0.90, 5.5, halfL * 0.84, -0.5); ctx.stroke();
-      }
-
-      // True refractive glass-like water droplets clinging to the wet flank!
-      [[0.18, -0.28, 3.6], [-0.08, -0.46, 2.7], [-0.28, 0.14, 3.1], [0.42, -0.52, 2.3], [-0.46, -0.22, 2.5], [0.06, 0.34, 2.2]].forEach(([bx, by, br]) => {
-        const dx = halfL * bx, dy = halfW * by + midFlex * 0.4;
-        ctx.fillStyle = 'rgba(10, 22, 34, 0.34)';
-        ctx.beginPath(); ctx.arc(dx + 1.2, dy + 1.5, br * 0.94, 0, Math.PI * 2); ctx.fill();
-        const drG = ctx.createRadialGradient(dx - br * 0.3, dy - br * 0.3, br * 0.1, dx, dy, br);
-        drG.addColorStop(0, 'rgba(255,255,255,0.88)');
-        drG.addColorStop(0.65, 'rgba(215,242,255,0.34)');
-        drG.addColorStop(1, 'rgba(255,255,255,0.52)');
-        ctx.fillStyle = drG;
-        ctx.beginPath(); ctx.arc(dx, dy, br, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.beginPath(); ctx.arc(dx - br * 0.32, dy - br * 0.32, br * 0.34, 0, Math.PI * 2); ctx.fill();
-      });
-
-      // Red ruffled dance skirt on diva / dance performance (kept on while dance-dodging!)
-      if ((fish.state === 'performing' && fish.perfType === 'dance') || fish.danceDodging) {
-        ctx.restore();
-        ctx.save();
-        ctx.translate(-halfL * 0.16, midFlex * 0.5);
-        ctx.fillStyle = '#e11d48';
-        ctx.strokeStyle = '#881337'; ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(12, -halfW * 0.94);
-        ctx.lineTo(-42, -halfW * 1.54 + Math.sin(time * 18) * 6);
-        for (let r = -1; r <= 1; r += 0.33) {
-          ctx.lineTo(-36 + Math.abs(r) * 7, r * halfW * 1.48 + Math.sin(time * 20 + r * 6) * 5);
-        }
-        ctx.lineTo(-42, halfW * 1.54);
-        ctx.lineTo(12, halfW * 0.94);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#fff1f2'; ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(-38, -halfW * 1.38);
-        ctx.quadraticCurveTo(-28, 0, -38, halfW * 1.38);
-        ctx.stroke();
-        ctx.restore();
-        ctx.save();
-      }
-      ctx.restore();
-
-      // F) Crisp sculpted dark body contour line
-      ctx.strokeStyle = 'rgba(8, 14, 24, 0.52)';
-      ctx.lineWidth = 1.9;
-      buildBodyPath();
-      ctx.stroke();
-
-      // G) Undulating translucent dorsal sail fin with curved bony spines & cast root shadow
-      ctx.save();
-      ctx.fillStyle = 'rgba(10, 18, 28, 0.24)';
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.25, 3 + midFlex * 0.35);
-      ctx.quadraticCurveTo(-halfL * 0.18, -11 + wig * 0.22, -halfL * 0.62, 3 + wig * 0.30);
-      ctx.quadraticCurveTo(-halfL * 0.18, 11 + wig * 0.22, halfL * 0.25, 3 + midFlex * 0.35);
-      ctx.closePath(); ctx.fill();
-      const dfG = ctx.createLinearGradient(0, -14, 0, 10);
-      dfG.addColorStop(0, sp.finTip);
-      dfG.addColorStop(0.55, sp.finColor);
-      dfG.addColorStop(1, 'rgba(10, 18, 28, 0.45)');
-      ctx.fillStyle = dfG;
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.24, midFlex * 0.35);
-      ctx.quadraticCurveTo(-halfL * 0.18, -15 + wig * 0.22, -halfL * 0.62, wig * 0.30);
-      ctx.quadraticCurveTo(-halfL * 0.18, 9 + wig * 0.22, halfL * 0.24, midFlex * 0.35);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Fine spiny dorsal rays
-      for (let sr = 0; sr < 7; sr++) {
-        const u = sr / 6;
-        const sx = halfL * 0.20 - u * halfL * 0.76;
-        ctx.strokeStyle = 'rgba(255,255,255,0.46)'; ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.moveTo(sx, midFlex * 0.3 * (1 - u) + wig * 0.24 * u); ctx.lineTo(sx - 5, -9 * Math.sin(u * Math.PI) + wig * 0.22 * u); ctx.stroke();
-      }
-      ctx.restore();
-
-      // Spikes for Pufferfish (shaded 3D conical spines!)
-      if (sp.trait === 'puff') {
-        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
-          const rx = Math.cos(a) * halfL * 0.72, ry = Math.sin(a) * halfW * 0.96;
-          const tx = rx * 1.30, ty = ry * 1.34;
-          const px = -Math.sin(a) * 3.6, py = Math.cos(a) * 3.6;
-          ctx.fillStyle = '#713f12';
-          ctx.beginPath(); ctx.moveTo(rx - px, ry - py); ctx.lineTo(tx, ty); ctx.lineTo(rx + px, ry + py); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.0;
-          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(tx, ty); ctx.stroke();
-        }
-      }
-
-      // Tapered curving fleshy whiskers (barbels) for Catfish!
-      if (sp.trait === 'shades') {
-        [-1, 1].forEach(s => {
-          const wy = Math.sin(fish.wiggle) * 5;
-          ctx.strokeStyle = 'rgba(10, 6, 18, 0.35)'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(halfL * 0.85, s * 14); ctx.quadraticCurveTo(halfL + 22, s * 36, halfL + 44, s * 51 + wy); ctx.stroke();
-          ctx.strokeStyle = '#1e1b2e'; ctx.lineWidth = 2.8;
-          ctx.beginPath(); ctx.moveTo(halfL * 0.85, s * 12); ctx.quadraticCurveTo(halfL + 22, s * 34, halfL + 44, s * 49 + wy); ctx.stroke();
-          ctx.strokeStyle = 'rgba(200, 185, 225, 0.35)'; ctx.lineWidth = 1.0;
-          ctx.beginPath(); ctx.moveTo(halfL * 0.86, s * 11); ctx.quadraticCurveTo(halfL + 21, s * 32, halfL + 42, s * 46 + wy); ctx.stroke();
-        });
-      }
-
-      // H) Recessed orbital eye sockets + volumetric 3D glassy marble eyes & expressive acting!
-      const isSmug = fish.smugTimer > 0 && !isDodging && fish.state !== 'playDead';
-      const isFierceDodge = isDodging && (fish.dodgeType === 'sidestep' || fish.dodgeType === 'fakeout');
-      const isPanicDodge = isDodging && !isFierceDodge;
-      [-1, 1].forEach(side => {
-        const ex = halfL * 0.61;
-        const ey = side * halfW * 0.49;
-        ctx.save();
-        ctx.translate(ex, ey);
-        const r = (fish.eyePanic > 0.4 || isPanicDodge) ? 12.2 : 10.2;
-        // Recessed orbital socket shadow ring anchoring the eye inside skull!
-        ctx.fillStyle = 'rgba(8, 14, 24, 0.38)';
-        ctx.beginPath(); ctx.arc(0, 0, r + 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'; ctx.lineWidth = 1.1;
-        ctx.beginPath(); ctx.arc(0, 0, r + 2.4, Math.PI * 0.9, Math.PI * 1.9); ctx.stroke();
-
-        if (deadFlip && fish.state === 'playDead') {
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        if (deadFlip) {
+          ctx.save();
+          ctx.translate(drawW * 0.30, -drawH * 0.08);
+          ctx.scale(1, -1);
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(-6, -6); ctx.lineTo(6, 6);
           ctx.moveTo(6, -6); ctx.lineTo(-6, 6);
           ctx.stroke();
-        } else {
-          // Volumetric shaded sclera sphere
-          const eyeG = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.1, 0, 0, r * 1.05);
-          eyeG.addColorStop(0, '#ffffff');
-          eyeG.addColorStop(0.70, '#e2e8f0');
-          eyeG.addColorStop(1, '#8496ab');
-          ctx.fillStyle = eyeG;
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.9;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-          const angleToKnife = Math.atan2(cleaver.y - fish.y, cleaver.x - fish.x) - (fish.yaw + fish.flipAngle);
-          const px = Math.cos(angleToKnife) * (fish.eyePanic > 0.4 ? 3.2 : 4.0);
-          const py = Math.sin(angleToKnife) * (fish.eyePanic > 0.4 ? 3.2 : 4.0);
-          const ir = fish.eyePanic > 0.4 ? 5.1 : 6.2;
-          // Amber-slate glass iris with delicate radial fibers + obsidian pupil
-          const irisG = ctx.createRadialGradient(px, py, ir * 0.22, px, py, ir);
-          irisG.addColorStop(0, '#090f1d');
-          irisG.addColorStop(0.58, '#334155');
-          irisG.addColorStop(0.84, '#b4945e');
-          irisG.addColorStop(1, '#1e293b');
-          ctx.fillStyle = irisG;
-          ctx.beginPath(); ctx.arc(px, py, ir, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#020617';
-          ctx.beginPath(); ctx.arc(px, py, fish.eyePanic > 0.4 ? 3.2 : 4.2, 0, Math.PI * 2); ctx.fill();
-          // Curved overhead window reflection + secondary rim glint + wet cornea arc
-          ctx.fillStyle = 'rgba(255,255,255,0.95)';
-          ctx.beginPath(); ctx.ellipse(px - 2.0, py - 2.2, 2.5, 1.5, -0.55, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.72)';
-          ctx.beginPath(); ctx.arc(px + 2.1, py + 1.7, 1.0, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.arc(0, 0, r - 1.4, Math.PI * 1.05, Math.PI * 1.72); ctx.stroke();
-
-          if (isSmug) {
-            ctx.fillStyle = sp.topColor;
-            ctx.beginPath();
-            ctx.arc(0, 0, r + 0.6, Math.PI * 0.95, Math.PI * 2.05);
-            ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(-r - 1, -0.5); ctx.lineTo(r + 1, -0.5); ctx.stroke();
-          } else if (isFierceDodge) {
-            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(-r * 0.8, side * -r * 1.15); ctx.lineTo(r * 0.9, side * -r * 0.55); ctx.stroke();
-          } else if (isPanicDodge) {
-            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(-r * 0.65, side * -r * 1.35); ctx.quadraticCurveTo(0, side * -r * 1.75, r * 0.65, side * -r * 1.25); ctx.stroke();
-          }
-        }
-        ctx.restore();
-      });
-
-      // Glossy Sunglasses for roast performance
-      if (fish.state === 'performing' && fish.perfType === 'shades') {
-        ctx.fillStyle = '#09090b'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4;
-        roundRectPath(ctx, halfL * 0.48, -halfW * 0.88, 23, halfW * 0.74, 4); ctx.fill(); ctx.stroke();
-        roundRectPath(ctx, halfL * 0.48, halfW * 0.14, 23, halfW * 0.74, 4); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(halfL * 0.56, -halfW * 0.14); ctx.lineTo(halfL * 0.56, halfW * 0.14); ctx.stroke();
-      }
-
-      // Refractive flying panic sweat drops
-      if (fish.eyePanic > 0.35 && isDodging) {
-        [[0.45, -1.30, 5.2, 10.5, -0.4], [0.24, -1.52, 3.6, 7.0, -0.5]].forEach(([sx, sy, rx, ry, rot]) => {
-          ctx.save();
-          ctx.translate(halfL * sx, halfW * sy);
-          ctx.rotate(rot);
-          const swG = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, 0.5, 0, 0, ry);
-          swG.addColorStop(0, '#ffffff'); swG.addColorStop(0.55, '#bae6fd'); swG.addColorStop(1, '#38bdf8');
-          ctx.fillStyle = swG;
-          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
-        });
+        }
+      } else {
+        ctx.fillStyle = sp.midColor;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, drawW * 0.44, drawH * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Grand Boss Crowns / Horns / Sacred Halo (only on the 5 Siêu khó Bosses!)
-      if (sp.isBoss) {
+      // Red Ragtime dancing skirt
+      if (fish.state === 'performing' && fish.perfType === 'dance') {
+        const sw = Math.sin(time * 16) * 8;
         ctx.save();
-        // Twin swept majestic horns curving backward off brow
-        [-1, 1].forEach(side => {
-          ctx.fillStyle = sp.hornColor || '#facc15';
-          ctx.strokeStyle = 'rgba(15, 6, 2, 0.72)';
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(halfL * 0.42, side * halfW * 0.62);
-          ctx.quadraticCurveTo(halfL * 0.14, side * halfW * 1.48, -halfL * 0.24, side * halfW * 1.32);
-          ctx.quadraticCurveTo(halfL * 0.08, side * halfW * 1.08, halfL * 0.28, side * halfW * 0.56);
-          ctx.closePath();
-          ctx.fill(); ctx.stroke();
-        });
-
-        // Ornate floating crown crest centered on head
-        ctx.save();
-        ctx.translate(halfL * 0.50, 0);
-        const pulse = 1 + 0.06 * Math.sin(time * 5.2);
-        ctx.scale(pulse, pulse);
-        ctx.fillStyle = sp.bossTier === 5 ? '#fef08a' : (sp.auraColor || '#facc15');
-        ctx.strokeStyle = '#451a03';
-        ctx.lineWidth = 2.0;
-        if (sp.crownStyle === 'divine') {
-          // Mythic multi-spired solar emperor crown + jewel core
-          ctx.beginPath();
-          ctx.moveTo(-20, -24); ctx.lineTo(14, -36); ctx.lineTo(-2, -16);
-          ctx.lineTo(28, 0); ctx.lineTo(-2, 16); ctx.lineTo(14, 36);
-          ctx.lineTo(-20, 24); ctx.lineTo(-10, 0);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath(); ctx.arc(2, 0, 7.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(4, -2, 2.8, 0, Math.PI * 2); ctx.fill();
-        } else if (sp.crownStyle === 'flame' || sp.crownStyle === 'shogun') {
-          ctx.beginPath();
-          ctx.moveTo(-14, -20); ctx.lineTo(18, -28); ctx.lineTo(4, -9);
-          ctx.lineTo(24, 0); ctx.lineTo(4, 9); ctx.lineTo(18, 28);
-          ctx.lineTo(-14, 20); ctx.closePath();
-          ctx.fill(); ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(-12, -18); ctx.lineTo(14, -14); ctx.lineTo(2, -4);
-          ctx.lineTo(22, 0); ctx.lineTo(2, 4); ctx.lineTo(14, 14);
-          ctx.lineTo(-12, 18); ctx.closePath();
-          ctx.fill(); ctx.stroke();
-        }
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.86)';
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.06, -drawH * 0.24);
+        ctx.lineTo(-drawW * 0.26 + sw, -drawH * 0.48);
+        ctx.quadraticCurveTo(-drawW * 0.34, sw * 0.5, -drawW * 0.26 - sw, drawH * 0.48);
+        ctx.lineTo(-drawW * 0.06, drawH * 0.24);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
+      }
 
-        // Boss glowing iris flame trail
+      // Sunglasses for roast performance
+      if (fish.state === 'performing' && fish.perfType === 'shades') {
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = sp.glowColor || 'rgba(250,204,21,0.55)';
-        [-1, 1].forEach(side => {
-          ctx.beginPath(); ctx.arc(halfL * 0.62, side * halfW * 0.44, sp.bossTier === 5 ? 16 : 12, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.restore();
+        ctx.fillStyle = '#09090b'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        roundRectPath(ctx, drawW * 0.25, -drawH * 0.20, 22, 16, 4); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
 
       ctx.restore();
 
-      // Orbiting energy orbs & dramatic floating Boss nameplate
+      // Lightweight orbiting sparks & sleek Boss nameplate
       if (sp.isBoss) {
-        const orbCount = sp.bossTier === 5 ? 6 : 3;
+        const orbCount = sp.bossTier === 5 ? 4 : 2;
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < orbCount; i++) {
-          const ang = time * (sp.bossTier === 5 ? 2.4 : 1.7) + (i / orbCount) * Math.PI * 2;
-          const ox = fish.x + Math.cos(ang) * (sp.length * 0.56);
-          const oy = fish.y + Math.sin(ang) * (sp.width * 1.15);
-          const oz = fish.z + 28 + Math.sin(time * 4 + i * 1.3) * 14;
-          const op = proj(ox, oy, oz);
-          const og = ctx.createRadialGradient(op.x, op.y, 1, op.x, op.y, 18 * op.s);
-          og.addColorStop(0, '#ffffff');
-          og.addColorStop(0.35, sp.auraColor || '#facc15');
-          og.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = og;
-          ctx.beginPath(); ctx.arc(op.x, op.y, 18 * op.s, 0, Math.PI * 2); ctx.fill();
+          const ang = time * 2.0 + (i / orbCount) * Math.PI * 2;
+          const op = proj(fish.x + Math.cos(ang) * (drawW * 0.48), fish.y + Math.sin(ang) * (drawH * 0.55), fish.z + 18);
+          ctx.fillStyle = sp.auraColor || '#fef08a';
+          ctx.globalAlpha = 0.88;
+          ctx.beginPath(); ctx.arc(op.x, op.y, 4.5 * op.s, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
 
-        // Compact floating Boss plaque beneath boss feet
-        const plateP = proj(fish.x, fish.y + sp.width * 1.15, 0);
-        const bw = (sp.bossTier === 5 ? 248 : 216) * Math.max(0.75, Math.min(1.1, plateP.s));
-        const bh = 30 * Math.max(0.75, Math.min(1.1, plateP.s));
+        const plateP = proj(fish.x, fish.y + drawH * 0.62, 0);
+        const bw = (sp.bossTier === 5 ? 236 : 206) * Math.max(0.75, Math.min(1.05, plateP.s));
+        const bh = 26 * Math.max(0.75, Math.min(1.05, plateP.s));
         ctx.save();
         ctx.fillStyle = 'rgba(18, 6, 4, 0.84)';
         ctx.strokeStyle = sp.auraColor || '#facc15';
-        ctx.lineWidth = 1.8;
-        roundRectPath(ctx, plateP.x - bw * 0.5, plateP.y - bh * 0.5 + 8, bw, bh, 9);
+        ctx.lineWidth = 1.6;
+        roundRectPath(ctx, plateP.x - bw * 0.5, plateP.y - bh * 0.5 + 8, bw, bh, 8);
         ctx.fill(); ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = `900 ${Math.round(11 * Math.max(0.78, Math.min(1.1, plateP.s)))}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.round(11 * Math.max(0.78, Math.min(1.05, plateP.s)))}px system-ui, -apple-system, sans-serif`;
         ctx.fillStyle = sp.auraColor || '#fef08a';
-        const tag = sp.unhittable ? `👑 BOSS ${sp.bossTier}/5 · ${sp.name}` : `★ BOSS ${sp.bossTier}/5 · ${sp.name}`;
-        ctx.fillText(tag, plateP.x, plateP.y + 8);
+        ctx.fillText(sp.unhittable ? `👑 BOSS ${sp.bossTier}/5 · ${sp.name}` : `★ BOSS ${sp.bossTier}/5 · ${sp.name}`, plateP.x, plateP.y + 8);
         ctx.restore();
       }
     }
 
     function drawFishHalf(h) {
       const sp = currentSpecies();
+      const sprite = ensureFishSprite(sp.id);
       const sp0 = proj(h.x, h.y, 0);
       const bp = proj(h.x, h.y, h.z);
+      const drawW = sp.isBoss ? Math.min(395, sp.length * 0.96) : Math.min(305, sp.length * 1.08);
+      const aspect = sprite ? (sprite.naturalHeight / sprite.naturalWidth) : (sp.isBoss ? 0.56 : 0.48);
+      const drawH = drawW * aspect;
+
       ctx.save();
-      const shG = ctx.createRadialGradient(sp0.x, sp0.y + 5, 6, sp0.x, sp0.y + 5, 70 * sp0.s);
-      shG.addColorStop(0, 'rgba(18,7,0,0.44)'); shG.addColorStop(1, 'rgba(18,7,0,0)');
-      ctx.fillStyle = shG;
-      ctx.beginPath(); ctx.ellipse(sp0.x, sp0.y + 5, 68 * sp0.s, 32 * sp0.s, h.yaw, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(16,6,0,0.34)';
+      ctx.beginPath(); ctx.ellipse(sp0.x, sp0.y + 5, 58 * sp0.s, 24 * sp0.s, h.yaw, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       ctx.save();
       ctx.translate(bp.x, bp.y);
       ctx.scale(bp.s, bp.s);
       ctx.rotate(h.yaw);
-      const w = sp.width * 0.56;
-      const hl = sp.length * 0.34;
-      const drawCutSection = (radY) => {
-        // Dark skin outer rim + glossy coral-ivory marbled fish flesh cross-section!
-        ctx.fillStyle = sp.topColor;
-        ctx.beginPath(); ctx.ellipse(0, 0, 14, radY + 2.2, 0, 0, Math.PI * 2); ctx.fill();
-        const flG = ctx.createRadialGradient(-3, -radY * 0.2, 2, 0, 0, radY);
-        flG.addColorStop(0, '#fff7ed');
-        flG.addColorStop(0.52, '#fecdd3');
-        flG.addColorStop(0.88, '#fda4af');
-        flG.addColorStop(1, '#e11d48');
-        ctx.fillStyle = flG;
-        ctx.beginPath(); ctx.ellipse(0, 0, 12, radY, 0, 0, Math.PI * 2); ctx.fill();
-        // Faint concentric muscle myomere rings
-        ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.ellipse(0, 0, 7.5, radY * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
-        // Central pearlescent spine bone vertebra & marrow dot
-        ctx.fillStyle = '#fefce8'; ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill();
-      };
-      if (h.side === 'head') {
-        const hg = ctx.createLinearGradient(0, -w, 0, w);
-        hg.addColorStop(0, sp.topColor); hg.addColorStop(0.45, sp.midColor); hg.addColorStop(1, sp.bellyColor);
-        ctx.fillStyle = hg;
-        ctx.beginPath();
-        ctx.moveTo(0, -w); ctx.quadraticCurveTo(hl * 1.15, -w * 0.85, hl * 1.28, 0);
-        ctx.quadraticCurveTo(hl * 1.15, w * 0.85, 0, w); ctx.closePath(); ctx.fill();
-        drawCutSection(w);
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(hl * 0.56, -w * 0.45, 8.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(hl * 0.56, -w * 0.45, 3.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hl * 0.52, -w * 0.50, 1.8, 0, Math.PI * 2); ctx.fill();
+
+      const cutRatio = 0.48;
+      if (sprite) {
+        const sw = sprite.naturalWidth;
+        const sh = sprite.naturalHeight;
+        if (h.side === 'head') {
+          const sx = sw * cutRatio;
+          const dw = drawW * (1 - cutRatio);
+          ctx.drawImage(sprite, sx, 0, sw - sx, sh, 0, -drawH * 0.5, dw, drawH);
+        } else {
+          const swL = sw * cutRatio;
+          const dw = drawW * cutRatio;
+          ctx.drawImage(sprite, 0, 0, swL, sh, -dw, -drawH * 0.5, dw, drawH);
+        }
       } else {
-        const tg = ctx.createLinearGradient(-hl * 0.8, 0, -hl * 1.65, 0);
-        tg.addColorStop(0, sp.finColor); tg.addColorStop(1, sp.finTip);
-        ctx.fillStyle = tg;
-        ctx.beginPath(); ctx.moveTo(-hl * 0.8, 0); ctx.lineTo(-hl * 1.65, -w * 0.98);
-        ctx.lineTo(-hl * 1.38, 0); ctx.lineTo(-hl * 1.65, w * 0.98); ctx.closePath(); ctx.fill();
-        const bg2 = ctx.createLinearGradient(0, -w, 0, w);
-        bg2.addColorStop(0, sp.topColor); bg2.addColorStop(0.45, sp.midColor); bg2.addColorStop(1, sp.bellyColor);
-        ctx.fillStyle = bg2;
-        ctx.beginPath(); ctx.moveTo(0, -w * 0.9); ctx.quadraticCurveTo(-hl * 0.65, -w * 0.65, -hl * 0.98, 0);
-        ctx.quadraticCurveTo(-hl * 0.65, w * 0.65, 0, w * 0.9); ctx.closePath(); ctx.fill();
-        drawCutSection(w * 0.9);
+        ctx.fillStyle = sp.midColor;
+        ctx.beginPath(); ctx.ellipse(h.side === 'head' ? 36 : -36, 0, 40, 22, 0, 0, Math.PI * 2); ctx.fill();
       }
+
+      // Fresh marbled sashimi meat cross-section right along the cut plane!
+      const radY = drawH * 0.28;
+      ctx.fillStyle = sp.topColor;
+      ctx.beginPath(); ctx.ellipse(0, 0, 12, radY + 2, 0, 0, Math.PI * 2); ctx.fill();
+      const flG = ctx.createRadialGradient(-2, -radY * 0.2, 2, 0, 0, radY);
+      flG.addColorStop(0, '#fff7ed');
+      flG.addColorStop(0.55, '#fecdd3');
+      flG.addColorStop(0.88, '#fda4af');
+      flG.addColorStop(1, '#e11d48');
+      ctx.fillStyle = flG;
+      ctx.beginPath(); ctx.ellipse(0, 0, 10, radY, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fefce8'; ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, Math.PI * 2); ctx.fill();
+
       ctx.restore();
     }
 
@@ -4645,6 +3860,7 @@
 
     function drawParticles() {
       for (const pt of particles) {
+        if (!isInViewport(pt.x, pt.y, 40)) continue;
         const p = proj(pt.x, pt.y, pt.z);
         ctx.save();
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
@@ -4663,6 +3879,7 @@
 
     function drawFloatingTexts() {
       for (const ft of floatingTexts) {
+        if (!isInViewport(ft.x, ft.y, 120)) continue;
         const p = proj(ft.x, ft.y, ft.z);
         const a = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.4));
         ctx.save();
@@ -4678,51 +3895,19 @@
       }
     }
 
-    // ==================== INPUT HANDLING (CHOP + 100% MANUAL PAN) ====================
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    // ==================== INPUT HANDLING (CLASSIC STATIC BOARD) ====================
     canvas.addEventListener('pointermove', e => {
-      if (cam.minimapDragging) {
-        jumpCamFromMinimap(e.clientX, e.clientY);
-        return;
-      }
-      if (cam.dragging) {
-        const cur = screenToEff(e.clientX, e.clientY);
-        const start = screenToEff(cam.dragSX, cam.dragSY);
-        const dx = (cur.x - start.x) / VIEW.scale;
-        const dy = (cur.y - start.y) / (VIEW.scale * VIEW.tilt);
-        const cl = clampCam(cam.dragCX - dx, cam.dragCY - dy);
-        cam.tx = cl.x; cam.ty = cl.y;
-        return;
-      }
       const w = unproj(e.clientX, e.clientY);
-      cleaver.targetX = Math.max(-1720, Math.min(1720, w.x));
-      cleaver.targetY = Math.max(-860, Math.min(860, w.y));
+      cleaver.targetX = Math.max(-680, Math.min(680, w.x));
+      cleaver.targetY = Math.max(-360, Math.min(360, w.y));
     });
     canvas.addEventListener('pointerdown', e => {
       if (mode === 'title') return;
-      if (isInsideMinimap(e.clientX, e.clientY)) {
-        cam.minimapDragging = true;
-        jumpCamFromMinimap(e.clientX, e.clientY);
-        return;
-      }
-      if (e.button === 2 || e.button === 1 || (panMode && e.button === 0)) {
-        cam.dragging = true;
-        cam.dragSX = e.clientX; cam.dragSY = e.clientY;
-        cam.dragCX = cam.tx; cam.dragCY = cam.ty;
-        return;
-      }
       if (e.button !== undefined && e.button !== 0) return;
       const w = unproj(e.clientX, e.clientY);
-      triggerChop(Math.max(-1720, Math.min(1720, w.x)), Math.max(-860, Math.min(860, w.y)));
-    });
-    window.addEventListener('pointerup', () => {
-      cam.dragging = false;
-      cam.minimapDragging = false;
+      triggerChop(Math.max(-680, Math.min(680, w.x)), Math.max(-360, Math.min(360, w.y)));
     });
     window.addEventListener('keydown', e => {
-      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        panKeys.add(e.code);
-      }
       if (e.repeat) return;
       if (e.code === 'Escape') { if (isAnyModalOpen()) closeModals(); return; }
       if (isAnyModalOpen()) return;
@@ -4731,24 +3916,11 @@
       else if (e.code === 'KeyR') { if (mode !== 'title') { mode = 'playing'; resetFishForStage(true); } }
       else if (e.code === 'KeyM') { toggleMute(); }
       else if (e.code === 'KeyQ') { toggleRotate(); }
-      else if (e.code === 'KeyP') { togglePanMode(); }
       else if (e.code === 'KeyU') { if (mode !== 'title') openSkillModal(); }
-      else if (e.code === 'KeyC') { cam.tx = 0; cam.ty = 0; }
-      else if (e.code === 'KeyF') {
-        cleaver.targetX = fish.x; cleaver.targetY = fish.y; cleaver.x = fish.x; cleaver.y = fish.y;
-        const cl = clampCam(fish.x, fish.y);
-        cam.tx = cl.x; cam.ty = cl.y;
-      }
+      else if (e.code === 'KeyF') { cleaver.targetX = fish.x; cleaver.targetY = fish.y; cleaver.x = fish.x; cleaver.y = fish.y; }
     });
-    window.addEventListener('keyup', e => { panKeys.delete(e.code); });
 
     // ==================== UI CONTROLS & MODALS ====================
-    function togglePanMode() {
-      panMode = !panMode;
-      const btn = document.getElementById('btnPanMode');
-      btn.classList.toggle('rot-active', panMode);
-      showSpeech(panMode ? '✋ Đang bật chế độ Kéo lia cam (bấm P hoặc nút Lia để chém lại)' : '🔪 Đã về chế độ Chém cá!', 1.5);
-    }
 
     function diffClass(id) {
       return id === 'easy' ? 'diff-active-easy'
@@ -4799,6 +3971,7 @@
     }
 
     function setDifficulty(d) {
+      bgCacheDirty = true;
       if (!DIFFICULTIES[d]) return false;
       if (runLocked) {
         showSpeech('🔒 Đang khóa chế độ! Ấn Đầu hàng mới đổi được!', 1.8);
@@ -4826,13 +3999,13 @@
     function startGame() {
       sfx.unlock();
       lockedDiff = difficulty;
+      bgCacheDirty = true;
       runLocked = true;
       stageIndex = 0;
       totalChops = 0;
       totalHits = 0;
       missStreak = 0;
       lastSliceTotalSec = 0;
-      cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0;
       runStartTime = performance.now();
       mode = 'playing';
       closeModals();
@@ -4841,7 +4014,7 @@
       document.getElementById('hudTop').classList.remove('hidden');
       document.getElementById('hudBottom').classList.remove('hidden');
       resetFishForStage(true);
-      showSpeech(lockedDiff === 'hell' ? '🔥 Đấu Trường 5 BOSS Siêu Khó đã mở! Cẩn thận Boss cuối!' : lockedDiff === 'hard' ? '🔒 Đã khóa TB Khó! Coi chừng hụt! 😤' : `🔒 Đã khóa ${currentDiff().label}! Tự lia cam bằng WASD / bản đồ!`, 2.2);
+      showSpeech(lockedDiff === 'hell' ? '🔥 Đấu Trường 5 BOSS Siêu Khó đã mở! Cẩn thận Boss cuối!' : lockedDiff === 'hard' ? '🔒 Đã khóa TB Khó! Coi chừng hụt! 😤' : `🔒 Đã khóa ${currentDiff().label}! Chúc bạn chém chuẩn!`, 2.2);
     }
 
     function openSurrenderModal() {
@@ -4874,8 +4047,6 @@
       stageChops = 0;
       missStreak = 0;
       stageIndex = 0;
-      panMode = false;
-      document.getElementById('btnPanMode').classList.remove('rot-active');
       mode = 'title';
       closeModals();
       document.body.classList.add('ui-open');
@@ -5052,7 +4223,6 @@
     document.getElementById('btnCancelSurrender').addEventListener('click', closeModals);
     document.getElementById('btnConfirmSurrender').addEventListener('click', surrenderRun);
     document.getElementById('btnPlay').addEventListener('click', startGame);
-    document.getElementById('btnPanMode').addEventListener('click', togglePanMode);
     document.getElementById('btnSkillShop').addEventListener('click', openSkillModal);
     document.getElementById('btnBuySkill').addEventListener('click', buyRecoverySkill);
     document.getElementById('btnRotate').addEventListener('click', toggleRotate);
@@ -5088,7 +4258,6 @@
         recoverMs: currentDiff().recoverMs,
         impactHoldMs: currentDiff().impactHoldMs,
         coins: saveData.coins,
-        camX: cam.x, camY: cam.y,
         totalChops, totalHits, stageChops, missStreak,
         fishState: fish.state, fishX: fish.x, fishY: fish.y, fishZ: fish.z, boardW: BOARD.w, boardH: BOARD.h,
       }),
