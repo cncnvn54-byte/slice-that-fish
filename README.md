@@ -22,7 +22,7 @@ Game chém cá phản xạ trên bàn thớt gỗ lấy cảm hứng từ **Slic
 - **Tối ưu siêu mượt 60 FPS**:
   - **Giới hạn vết chém trên thớt tối đa 50 đường (FIFO)**: Chém tới đường 51 sẽ tự bỏ đường cũ nhất (đường 1) và giữ nguyên hiệu năng mượt mà
   - **Lazy loading & viewport culling**: Chỉ tải đúng model của con cá đang chơi (~480 KB), tải trước đúng 1 model kế tiếp khi rảnh; cắt bỏ hiệu ứng ngoài khung hình & cache nền bàn thớt (`bgCache`)
-- **Map cổ điển gọn gàng (`1160×520`)**: Trở lại bố cục 1 màn hình rõ ràng (bỏ hẳn lia camera & minimap); nền thớt và background nhẹ mắt để tập trung hoàn toàn vào độ nét của cá
+- **Map cổ điển mở rộng bề ngang (`1160×840`)**: Giữ nguyên chiều dài thớt, mở rộng mặt cắt cho thoải mái (bỏ hẳn lia camera & minimap); nền thớt và background nhẹ mắt để tập trung hoàn toàn vào độ nét của cá
 - **Dùng vàng nâng cấp Kỹ Năng Hồi Dao** giúp giảm hồi dao & độ khựng khi chém liên tiếp (giá khởi điểm **1.000 xu**, mỗi cấp tăng **500 xu**: **1.000 → 1.500 → 2.000 → 2.500 → ...**)
 - **5 Đại Boss Siêu khó** (*Thiết Lân Long Ngư*, *Huyết Diễm Ma Ngư*, *Băng Hải Thiên Vương*, *U Minh Lôi Đế*, *Chí Tôn Vô Thượng*) với hào quang, tia năng lượng xoay quanh và bảng tên Boss riêng
 - **10 mẫu dao VFX mở khóa miễn phí toàn bộ** (thép, sóng, lửa, sấm sét, cầu vồng, vàng ròng, băng giá, huyết nguyệt, độc long, thiên hà)
