@@ -190,7 +190,7 @@
         <button id="btnNextStage" type="button" class="btn-primary rounded-xl px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Màn tiếp →</button>
       </div>
       <div id="hintPill" class="hidden lg:flex wood-pill rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-stone-700">
-        Chuột / Chạm / Space: Chém · Q: Xoay · F: Tìm cá · R: Chơi lại · M: Tiếng
+        Chuột / Space: Chém · WASD / Chuột phải: Lia cam · C: Giữa cam · Q: Xoay · F: Tìm cá
       </div>
     </div>
   </div>
@@ -245,42 +245,42 @@
       </button>
 
       <div class="flex items-center justify-center gap-3 text-xs font-semibold text-stone-600">
-        <span>8 loài cá</span>
+        <span>24 loài cá</span>
         <span>·</span>
-        <span>6 mẫu dao</span>
+        <span>10 dao VFX miễn phí</span>
         <span>·</span>
-        <span>3 màn troll ẩn</span>
+        <span>Lia camera</span>
       </div>
     </div>
   </div>
 
   <!-- Fish Selector Modal -->
   <div id="fishModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-[2px]">
-    <div class="wood-pill pop-in rounded-3xl p-5 max-w-lg w-full space-y-4 max-h-[85vh] overflow-y-auto">
+    <div class="wood-pill pop-in rounded-3xl p-5 max-w-2xl w-full space-y-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-black text-stone-900">Chọn Cá Lên Thớt</h2>
-          <p class="text-xs text-stone-600">Mỗi loài có kiểu nhảy &amp; màn troll riêng</p>
+          <h2 class="text-lg font-black text-stone-900">Chọn Cá Lên Thớt (24 Cấp Độ)</h2>
+          <p class="text-xs text-stone-600">Cấp 1 là mức gốc, càng lên cấp cá càng né gắt hơn</p>
         </div>
         <button id="closeFishModal" type="button" class="w-8 h-8 rounded-full bg-stone-900/10 font-bold hover:bg-stone-900/20 cursor-pointer">✕</button>
       </div>
-      <div id="fishGrid" class="grid grid-cols-2 gap-2.5"></div>
+      <div id="fishGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
     </div>
   </div>
 
   <!-- Knife Shop Modal -->
   <div id="knifeModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-[2px]">
-    <div class="wood-pill pop-in rounded-3xl p-5 max-w-lg w-full space-y-4 max-h-[85vh] overflow-y-auto">
+    <div class="wood-pill pop-in rounded-3xl p-5 max-w-xl w-full space-y-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-black text-stone-900">Kho Dao Bếp</h2>
-          <p class="text-xs text-stone-600">Kiếm xu khi chém trúng hoặc khi hụt nhiều ở Siêu khó</p>
+          <h2 class="text-lg font-black text-stone-900">Kho Dao Hiệu Ứng (Mở Free!)</h2>
+          <p class="text-xs text-stone-600">Tất cả 10 mẫu dao lửa, sấm sét, cầu vồng, băng, thiên hà đều miễn phí</p>
         </div>
         <button id="closeKnifeModal" type="button" class="w-8 h-8 rounded-full bg-stone-900/10 font-bold hover:bg-stone-900/20 cursor-pointer">✕</button>
       </div>
-      <div class="flex items-center gap-2 text-xs font-extrabold bg-amber-100/85 border border-amber-700/25 rounded-xl px-3 py-2">
-        <span class="inline-block w-3.5 h-3.5 rounded-full bg-gradient-to-br from-yellow-200 to-amber-500 border border-amber-700"></span>
-        <span>Xu hiện có: <span id="shopCoins">0</span></span>
+      <div class="flex items-center justify-between gap-2 text-xs font-extrabold bg-emerald-100/85 border border-emerald-700/25 rounded-xl px-3 py-2 text-emerald-900">
+        <span>✓ Đã mở khóa miễn phí toàn bộ 10 dao</span>
+        <span class="tabular-nums text-amber-800">Xu: <span id="shopCoins">0</span></span>
       </div>
       <div id="knifeGrid" class="grid grid-cols-2 gap-2.5"></div>
     </div>
@@ -431,81 +431,46 @@
       }
     };
 
-    // Enlarged fish dimensions (+~25%) with richer culinary palettes
+    // 24 distinct fish species across escalating levels (Lv 1 = exact base difficulty)
     const FISH_SPECIES = [
-      {
-        id: 'silverfin', name: 'Cá Bạc', en: 'Silverfin',
-        desc: 'Cá trôi xanh ánh bạc. Nhảy 1 nhịp gọn.',
-        baseCoins: 24, length: 220, width: 58,
-        topColor: '#162c3d', midColor: '#4c7593', rimColor: '#98c2de', bellyColor: '#e4edf3', finColor: '#244157', finTip: '#76a4c2', stripe: false,
-        trait: 'single', jumpPower: 575, speed: 1.0,
-        tauntLines: ['Hụt rồi kìa!', 'Chém trúng thớt thôi à?', 'Nhanh tay hơn đi!', 'Đuôi anh ở đây nè!']
-      },
-      {
-        id: 'redfin', name: 'Cá Vây Đỏ', en: 'Redfin',
-        desc: 'Nảy 2 lần khi đáp đất. Hụt nhiều sẽ chắp vây cảm ơn.',
-        baseCoins: 40, length: 214, width: 64,
-        topColor: '#94211b', midColor: '#e46248', rimColor: '#ffb29a', bellyColor: '#fff2e8', finColor: '#b91c1c', finTip: '#fca5a5', stripe: true,
-        trait: 'double', jumpPower: 610, speed: 1.12,
-        tauntLines: ['Cảm ơn đã tha mạng!', 'Chị còn nảy thêm cú nữa!', 'Chắp vây lạy sư phụ!', 'Đừng chém mà~']
-      },
-      {
-        id: 'goldfish', name: 'Cá Vàng', en: 'Goldfish',
-        desc: 'Mũm mĩm, nhảy theo nhịp chém, thích múa khi bạn hụt.',
-        baseCoins: 56, length: 194, width: 72,
-        topColor: '#b44f08', midColor: '#f59e0b', rimColor: '#fde68a', bellyColor: '#fff8d6', finColor: '#ea580c', finTip: '#fdba74', stripe: false,
-        trait: 'rhythm', jumpPower: 560, speed: 1.08,
-        tauntLines: ['Nhạc lên là nhảy!', 'Chém theo beat hả?', 'Em lắc mông nè!', 'Lệch nhịp rồi bạn ơi!']
-      },
-      {
-        id: 'snakehead', name: 'Cá Lóc', en: 'Snakehead',
-        desc: 'Chuyên gia giả chết phơi bụng. Rất dễ bị lừa!',
-        baseCoins: 72, length: 256, width: 54,
-        topColor: '#25331f', midColor: '#4e633f', rimColor: '#9ab082', bellyColor: '#dfe7d0', finColor: '#34442b', finTip: '#768a63', stripe: true,
-        trait: 'fakedead', jumpPower: 590, speed: 1.16,
-        tauntLines: ['Á... chết rồi... LÊU LÊU!', 'Tưởng ngon ăn hả?', 'Diễn xuất Oscar nè!', 'Bất ngờ chưa?']
-      },
-      {
-        id: 'rainbow', name: 'Cá Cầu Vồng', en: 'Rainbow',
-        desc: 'Diva mặc váy đỏ nhảy Ragtime khi bạn chém hụt liên tiếp.',
-        baseCoins: 96, length: 228, width: 60,
-        topColor: '#0c6b86', midColor: '#22c5a6', rimColor: '#a5f3fc', bellyColor: '#fef08a', finColor: '#db2777', finTip: '#f9a8d4', stripe: true,
-        trait: 'diva', jumpPower: 645, speed: 1.24,
-        tauntLines: ['Nhìn em múa nè!', 'Váy đỏ tung bay!', 'Trượt thêm đi anh!', 'VIP khó chiều lắm!']
-      },
-      {
-        id: 'loach', name: 'Cá Chạch', en: 'Loach',
-        desc: 'Màu gần giống thớt gỗ, lượn ngang siêu trơn!',
-        baseCoins: 82, length: 262, width: 39,
-        topColor: '#5c3c22', midColor: '#986b44', rimColor: '#c9a37b', bellyColor: '#e2cba8', finColor: '#4f331c', finTip: '#b88c60', stripe: false,
-        trait: 'slither', jumpPower: 530, speed: 1.38,
-        tauntLines: ['Nhìn ra em không?', 'Trơn như mỡ!', 'Ngụy trang đỉnh cao!', 'Ở bên này cơ!']
-      },
-      {
-        id: 'puffer', name: 'Cá Nóc', en: 'Puffer',
-        desc: 'To tròn gai góc, né là phồng mang lăn lốc.',
-        baseCoins: 88, length: 184, width: 80,
-        topColor: '#82590b', midColor: '#eab308', rimColor: '#fef08a', bellyColor: '#fefce8', finColor: '#925407', finTip: '#fde047', stripe: true,
-        trait: 'puff', jumpPower: 650, speed: 1.05,
-        tauntLines: ['Phồng lên là hết thấy!', 'Gai không đó nha!', 'Tròn quá chém trượt!', 'Bóng nảy đây!']
-      },
-      {
-        id: 'catfish', name: 'Cá Trê', en: 'Catfish',
-        desc: 'Râu dài kính râm, chuyên cà khịa cái thớt nát của bạn.',
-        baseCoins: 110, length: 250, width: 62,
-        topColor: '#231d30', midColor: '#4e4464', rimColor: '#9b8fb8', bellyColor: '#d4ccdf', finColor: '#312942', finTip: '#756893', stripe: false,
-        trait: 'shades', jumpPower: 635, speed: 1.28,
-        tauntLines: ['Nhìn cái thớt nát bét kìa!', 'Chú em còn non lắm!', 'Đừng chém râu anh!', 'Thuê thêm thợ phụ đi!']
-      }
+      { id: 'silverfin', name: 'Cá Bạc', en: 'Silverfin', desc: 'Cấp 1 · Cá trôi xanh ánh bạc, mức chuẩn gốc.', baseCoins: 24, length: 220, width: 58, topColor: '#162c3d', midColor: '#4c7593', rimColor: '#98c2de', bellyColor: '#e4edf3', finColor: '#244157', finTip: '#76a4c2', stripe: false, trait: 'single', jumpPower: 575, speed: 1.00, tauntLines: ['Hụt rồi kìa!', 'Chém trúng thớt thôi à?', 'Nhanh tay hơn đi!', 'Đuôi anh ở đây nè!'] },
+      { id: 'redfin', name: 'Cá Vây Đỏ', en: 'Redfin', desc: 'Cấp 2 · Nảy 2 nhịp khi đáp đất, thích chắp vây cảm ơn.', baseCoins: 36, length: 214, width: 64, topColor: '#94211b', midColor: '#e46248', rimColor: '#ffb29a', bellyColor: '#fff2e8', finColor: '#b91c1c', finTip: '#fca5a5', stripe: true, trait: 'double', jumpPower: 610, speed: 1.05, tauntLines: ['Cảm ơn đã tha mạng!', 'Chị còn nảy thêm cú nữa!', 'Chắp vây lạy sư phụ!', 'Đừng chém mà~'] },
+      { id: 'goldfish', name: 'Cá Vàng', en: 'Goldfish', desc: 'Cấp 3 · Mũm mĩm, lắc đuôi theo nhịp chém.', baseCoins: 48, length: 198, width: 72, topColor: '#b44f08', midColor: '#f59e0b', rimColor: '#fde68a', bellyColor: '#fff8d6', finColor: '#ea580c', finTip: '#fdba74', stripe: false, trait: 'rhythm', jumpPower: 560, speed: 1.08, tauntLines: ['Nhạc lên là nhảy!', 'Chém theo beat hả?', 'Em lắc mông nè!', 'Lệch nhịp rồi bạn ơi!'] },
+      { id: 'snakehead', name: 'Cá Lóc', en: 'Snakehead', desc: 'Cấp 4 · Giả chết phơi bụng siêu mượt.', baseCoins: 60, length: 256, width: 54, topColor: '#25331f', midColor: '#4e633f', rimColor: '#9ab082', bellyColor: '#dfe7d0', finColor: '#34442b', finTip: '#768a63', stripe: true, trait: 'fakedead', jumpPower: 590, speed: 1.12, tauntLines: ['Á... chết rồi... LÊU LÊU!', 'Tưởng ngon ăn hả?', 'Diễn xuất Oscar nè!', 'Bất ngờ chưa?'] },
+      { id: 'rainbow', name: 'Cá Cầu Vồng', en: 'Rainbow', desc: 'Cấp 5 · Diva mặc váy đỏ nhảy Ragtime.', baseCoins: 72, length: 228, width: 60, topColor: '#0c6b86', midColor: '#22c5a6', rimColor: '#a5f3fc', bellyColor: '#fef08a', finColor: '#db2777', finTip: '#f9a8d4', stripe: true, trait: 'diva', jumpPower: 645, speed: 1.16, tauntLines: ['Nhìn em múa nè!', 'Váy đỏ tung bay!', 'Trượt thêm đi anh!', 'VIP khó chiều lắm!'] },
+      { id: 'loach', name: 'Cá Chạch', en: 'Loach', desc: 'Cấp 6 · Ngụy trang màu thớt gỗ, lượn siêu trơn.', baseCoins: 82, length: 262, width: 40, topColor: '#5c3c22', midColor: '#986b44', rimColor: '#c9a37b', bellyColor: '#e2cba8', finColor: '#4f331c', finTip: '#b88c60', stripe: false, trait: 'slither', jumpPower: 530, speed: 1.24, tauntLines: ['Nhìn ra em không?', 'Trơn như mỡ!', 'Ngụy trang đỉnh cao!', 'Ở bên này cơ!'] },
+      { id: 'puffer', name: 'Cá Nóc', en: 'Puffer', desc: 'Cấp 7 · Tròn gai góc, né là phồng mang.', baseCoins: 92, length: 186, width: 80, topColor: '#82590b', midColor: '#eab308', rimColor: '#fef08a', bellyColor: '#fefce8', finColor: '#925407', finTip: '#fde047', stripe: true, trait: 'puff', jumpPower: 650, speed: 1.10, tauntLines: ['Phồng lên là hết thấy!', 'Gai không đó nha!', 'Tròn quá chém trượt!', 'Bóng nảy đây!'] },
+      { id: 'catfish', name: 'Cá Trê', en: 'Catfish', desc: 'Cấp 8 · Râu dài kính râm cà khịa thớt nát.', baseCoins: 105, length: 250, width: 62, topColor: '#231d30', midColor: '#4e4464', rimColor: '#9b8fb8', bellyColor: '#d4ccdf', finColor: '#312942', finTip: '#756893', stripe: false, trait: 'shades', jumpPower: 635, speed: 1.20, tauntLines: ['Nhìn cái thớt nát bét kìa!', 'Chú em còn non lắm!', 'Đừng chém râu anh!', 'Thuê thêm thợ phụ đi!'] },
+      { id: 'koi', name: 'Cá Chép Koi', en: 'Koi', desc: 'Cấp 9 · Khoang đỏ trắng quý tộc, bật cao.', baseCoins: 118, length: 238, width: 66, topColor: '#b91c1c', midColor: '#f8fafc', rimColor: '#fecaca', bellyColor: '#fffbeb', finColor: '#ea580c', finTip: '#fed7aa', stripe: false, trait: 'double', jumpPower: 650, speed: 1.22, tauntLines: ['Chép hóa rồng đây!', 'Họa tiết tiền tỷ nha!', 'Chém trượt rồi đại gia!'] },
+      { id: 'salmon', name: 'Cá Hồi', en: 'Salmon', desc: 'Cấp 10 · Vượt thác ngược dòng, né liên hoàn.', baseCoins: 132, length: 244, width: 60, topColor: '#0f4c5c', midColor: '#e07a5f', rimColor: '#f6bd60', bellyColor: '#f8edeb', finColor: '#1f6f78', finTip: '#f4a261', stripe: true, trait: 'double', jumpPower: 660, speed: 1.24, tauntLines: ['Thác còn vượt được!', 'Sashimi chưa có đâu!', 'Nhanh hơn nữa đi!'] },
+      { id: 'tuna', name: 'Cá Ngừ', en: 'Tuna', desc: 'Cấp 11 · Ngư lôi đại dương lao ngang cực gắt.', baseCoins: 148, length: 258, width: 68, topColor: '#0a1f44', midColor: '#1d4ed8', rimColor: '#93c5fd', bellyColor: '#f1f5f9', finColor: '#ca8a04', finTip: '#fef08a', stripe: false, trait: 'slither', jumpPower: 675, speed: 1.28, tauntLines: ['Tốc độ 75km/h!', 'Mắt thường sao kịp!', 'Thép Damascus cũng hụt!'] },
+      { id: 'clownfish', name: 'Cá Hề', en: 'Clownfish', desc: 'Cấp 12 · Nhảy cà tưng, hay giở cú lừa.', baseCoins: 162, length: 192, width: 66, topColor: '#c2410c', midColor: '#fb923c', rimColor: '#ffffff', bellyColor: '#ffedd5', finColor: '#0f172a', finTip: '#fdba74', stripe: true, trait: 'fakedead', jumpPower: 625, speed: 1.26, tauntLines: ['Tìm Nemo hả?', 'Bị lừa nữa rồi!', 'Vui ghê chưa~'] },
+      { id: 'betta', name: 'Cá Betta', en: 'Betta', desc: 'Cấp 13 · Vây lụa lam đỏ xòe tung khi né.', baseCoins: 180, length: 218, width: 64, topColor: '#1e1b4b', midColor: '#2563eb', rimColor: '#f43f5e', bellyColor: '#e0e7ff', finColor: '#be123c', finTip: '#60a5fa', stripe: false, trait: 'diva', jumpPower: 660, speed: 1.28, tauntLines: ['Vây đẹp không được cắt!', 'Cá chiến đây nhé!', 'Nét chưa bạn ơi!'] },
+      { id: 'piranha', name: 'Cá Piranha', en: 'Piranha', desc: 'Cấp 14 · Hung dữ, rụt đuôi cực lẹ.', baseCoins: 198, length: 202, width: 76, topColor: '#1f2937', midColor: '#4b5563', rimColor: '#fb7185', bellyColor: '#dc2626', finColor: '#991b1b', finTip: '#fca5a5', stripe: false, trait: 'puff', jumpPower: 640, speed: 1.32, tauntLines: ['Coi chừng bay ngón tay!', 'Gầm gừ!', 'Cắn lại bây giờ!'] },
+      { id: 'swordfish', name: 'Cá Kiếm', en: 'Swordfish', desc: 'Cấp 15 · Mũi dài sắc bén, lướt dọc toàn thớt.', baseCoins: 220, length: 282, width: 50, topColor: '#0c4a6e', midColor: '#38bdf8', rimColor: '#bae6fd', bellyColor: '#f8fafc', finColor: '#075985', finTip: '#7dd3fc', stripe: false, trait: 'slither', jumpPower: 685, speed: 1.34, tauntLines: ['Đấu kiếm không?', 'Lưỡi dao ai nhanh hơn?', 'Chậm một nhịp rồi!'] },
+      { id: 'stingray', name: 'Cá Đuối', en: 'Ray', desc: 'Cấp 16 · Thân dẹt lướt sát thớt tránh lưỡi dao.', baseCoins: 240, length: 228, width: 84, topColor: '#1e293b', midColor: '#475569', rimColor: '#94a3b8', bellyColor: '#e2e8f0', finColor: '#0f172a', finTip: '#64748b', stripe: false, trait: 'slither', jumpPower: 600, speed: 1.36, tauntLines: ['Nằm bẹt luôn!', 'Chém sượt lưng à?', 'Lướt êm như gió!'] },
+      { id: 'arowana', name: 'Cá Rồng', en: 'Arowana', desc: 'Cấp 17 · Kim long lấp lánh, xoay lốc ảo diệu.', baseCoins: 265, length: 266, width: 58, topColor: '#92400e', midColor: '#eab308', rimColor: '#fef08a', bellyColor: '#fef9c3', finColor: '#b45309', finTip: '#fde047', stripe: false, trait: 'diva', jumpPower: 690, speed: 1.36, tauntLines: ['Rồng vàng hạ phàm!', 'Không đủ tuổi chém!', 'Ánh kim lóa mắt chưa?'] },
+      { id: 'gar', name: 'Cá Sấu Hỏa Tiễn', en: 'Gar', desc: 'Cấp 18 · Dài ngoằng bọc giáp, bật lò xo cao.', baseCoins: 290, length: 288, width: 46, topColor: '#293524', midColor: '#5c6b47', rimColor: '#a3b18a', bellyColor: '#dad7cd', finColor: '#3a4d32', finTip: '#84a98c', stripe: true, trait: 'fakedead', jumpPower: 660, speed: 1.38, tauntLines: ['Hóa thạch sống nè!', 'Vảy dày lắm nha!', 'Đừng hòng đụng tới!'] },
+      { id: 'shark', name: 'Cá Mập Con', en: 'Shark', desc: 'Cấp 19 · Vây lưng xám thép, lách drift chuẩn.', baseCoins: 320, length: 264, width: 66, topColor: '#1e293b', midColor: '#64748b', rimColor: '#cbd5e1', bellyColor: '#f8fafc', finColor: '#334155', finTip: '#94a3b8', stripe: false, trait: 'shades', jumpPower: 700, speed: 1.40, tauntLines: ['Baby shark doo doo~', 'Cá mập không sợ dao!', 'Mùi nước mắt gà!'] },
+      { id: 'lantern', name: 'Cá Phát Quang', en: 'Lantern', desc: 'Cấp 20 · Ánh đèn biển sâu xanh neon lấp lánh.', baseCoins: 350, length: 222, width: 64, topColor: '#042f2e', midColor: '#0d9488', rimColor: '#5eead4', bellyColor: '#ccfbf1', finColor: '#115e59', finTip: '#2dd4bf', stripe: true, trait: 'rhythm', jumpPower: 665, speed: 1.42, tauntLines: ['Ánh sáng ảo ảnh!', 'Đuổi theo bóng đi!', 'Rực rỡ chưa~'] },
+      { id: 'phoenix', name: 'Cá Phượng Hoàng', en: 'Phoenix', desc: 'Cấp 21 · Đuôi lửa rực cháy, nhảy liên hoàn.', baseCoins: 385, length: 244, width: 62, topColor: '#7f1d1d', midColor: '#ea580c', rimColor: '#fde047', bellyColor: '#fef9c3', finColor: '#dc2626', finTip: '#fbbf24', stripe: true, trait: 'double', jumpPower: 710, speed: 1.45, tauntLines: ['Hồi sinh từ tro tàn!', 'Lửa rực cả thớt!', 'Chém trượt cháy tay nha!'] },
+      { id: 'frostfish', name: 'Cá Băng Tuyết', en: 'Frost', desc: 'Cấp 22 · Vảy pha lê băng lạnh, trượt băng siêu nhanh.', baseCoins: 425, length: 238, width: 62, topColor: '#083344', midColor: '#06b6d4', rimColor: '#cffafe', bellyColor: '#ecfeff', finColor: '#155e75', finTip: '#a5f3fc', stripe: false, trait: 'slither', jumpPower: 680, speed: 1.48, tauntLines: ['Đóng băng phản xạ!', 'Trơn hơn cả băng!', 'Lạnh sống lưng chưa?'] },
+      { id: 'shadowfish', name: 'Cá Hắc Ám', en: 'Shadow', desc: 'Cấp 23 · Hắc ảnh tím thẫm, ảo ảnh ma quái.', baseCoins: 470, length: 248, width: 62, topColor: '#09090b', midColor: '#4c1d95', rimColor: '#c084fc', bellyColor: '#e9d5ff', finColor: '#2e1065', finTip: '#a855f7', stripe: true, trait: 'fakedead', jumpPower: 715, speed: 1.50, tauntLines: ['Chém trúng bóng ma à?', 'Vô ảnh bộ!', 'Hắc ám nuốt chửng!'] },
+      { id: 'celestial', name: 'Cá Hoàng Kim', en: 'Celestial', desc: 'Cấp 24 · TRÙM CUỐI! Hào quang thiên giới siêu tốc.', baseCoins: 600, length: 262, width: 70, topColor: '#78350f', midColor: '#facc15', rimColor: '#ffffff', bellyColor: '#fefce8', finColor: '#ea580c', finTip: '#fef08a', stripe: true, trait: 'shades', jumpPower: 730, speed: 1.55, tauntLines: ['ĐỈNH CAO HUYỀN THOẠI!', 'Trùm cuối không ngán ai!', 'Chém được anh là thần!'] },
     ];
 
+    // 10 Signature VFX Knives — ALL UNLOCKED FREE!
     const KNIVES = [
-      { id: 'oldpal', name: 'Dao Phay Cũ', price: 0, bladeA: '#eef2f6', bladeB: '#8a95a5', kurouchi: '#2f3640', spine: '#444d59', handle: '#6c3f22', trail: 'rgba(255,255,255,0.88)' },
-      { id: 'ripple', name: 'Gợn Sóng', price: 120, bladeA: '#e0f2fe', bladeB: '#3b82f6', kurouchi: '#1e3a8a', spine: '#172554', handle: '#4b2d1b', trail: 'rgba(147,197,253,0.92)' },
-      { id: 'chili', name: 'Ớt Cay', price: 420, bladeA: '#ffe4e6', bladeB: '#e11d48', kurouchi: '#7f1d1d', spine: '#450a0a', handle: '#381e12', trail: 'rgba(252,165,165,0.95)' },
-      { id: 'bullion', name: 'Vàng Ròng', price: 1200, bladeA: '#fef9c3', bladeB: '#eab308', kurouchi: '#854d0e', spine: '#713f12', handle: '#24130b', trail: 'rgba(253,224,71,0.95)' },
-      { id: 'frost', name: 'Băng Giá', price: 2800, bladeA: '#ecfeff', bladeB: '#06b6d4', kurouchi: '#155e75', spine: '#083344', handle: '#cbd5e1', trail: 'rgba(165,243,252,0.95)' },
-      { id: 'moonrise', name: 'Huyền Nguyệt', price: 5000, bladeA: '#f1f5f9', bladeB: '#475569', kurouchi: '#0f172a', spine: '#020617', handle: '#881337', trail: 'rgba(248,113,113,0.88)' },
+      { id: 'oldpal', name: 'Dao Phay Cũ', fxName: 'Tia thép', fxType: 'steel', price: 0, bladeA: '#eef2f6', bladeB: '#8a95a5', kurouchi: '#2f3640', spine: '#444d59', handle: '#6c3f22', trail: 'rgba(255,255,255,0.92)' },
+      { id: 'ripple', name: 'Gợn Sóng', fxName: 'Thủy triều', fxType: 'water', price: 0, bladeA: '#e0f2fe', bladeB: '#0284c7', kurouchi: '#1e3a8a', spine: '#172554', handle: '#4b2d1b', trail: 'rgba(56,189,248,0.92)' },
+      { id: 'chili', name: 'Hỏa Diệm', fxName: 'Nhát lửa', fxType: 'fire', price: 0, bladeA: '#fef08a', bladeB: '#ea580c', kurouchi: '#7f1d1d', spine: '#450a0a', handle: '#381e12', trail: 'rgba(251,146,60,0.95)' },
+      { id: 'thunder', name: 'Lôi Điện', fxName: 'Sấm sét', fxType: 'lightning', price: 0, bladeA: '#ecfeff', bladeB: '#06b6d4', kurouchi: '#1e1b4b', spine: '#0f172a', handle: '#1e3a8a', trail: 'rgba(103,232,249,0.96)' },
+      { id: 'rainbow', name: 'Cầu Vồng', fxName: 'Quang phổ', fxType: 'rainbow', price: 0, bladeA: '#fdf4ff', bladeB: '#ec4899', kurouchi: '#581c87', spine: '#3b0764', handle: '#be185d', trail: 'rgba(244,114,182,0.92)' },
+      { id: 'bullion', name: 'Vàng Ròng', fxName: 'Kim quang', fxType: 'gold', price: 0, bladeA: '#fef9c3', bladeB: '#eab308', kurouchi: '#854d0e', spine: '#713f12', handle: '#24130b', trail: 'rgba(253,224,71,0.96)' },
+      { id: 'frost', name: 'Băng Giá', fxName: 'Bão tuyết', fxType: 'frost', price: 0, bladeA: '#f0f9ff', bladeB: '#38bdf8', kurouchi: '#0c4a6e', spine: '#082f49', handle: '#cbd5e1', trail: 'rgba(186,230,253,0.96)' },
+      { id: 'moonrise', name: 'Huyền Nguyệt', fxName: 'Huyết nguyệt', fxType: 'moon', price: 0, bladeA: '#ffe4e6', bladeB: '#475569', kurouchi: '#0f172a', spine: '#020617', handle: '#881337', trail: 'rgba(244,63,94,0.92)' },
+      { id: 'venom', name: 'Độc Long', fxName: 'Bích độc', fxType: 'venom', price: 0, bladeA: '#dcfce7', bladeB: '#16a34a', kurouchi: '#14532d', spine: '#052e16', handle: '#1f2937', trail: 'rgba(74,222,128,0.94)' },
+      { id: 'galaxy', name: 'Thiên Hà', fxName: 'Vũ trụ', fxType: 'galaxy', price: 0, bladeA: '#f5d0fe', bladeB: '#7c3aed', kurouchi: '#1e1b4b', spine: '#09090b', handle: '#4c1d95', trail: 'rgba(192,132,252,0.96)' },
     ];
 
     const HELL_TAUNTS = [
@@ -517,10 +482,11 @@
 
     // ==================== PERSISTENCE ====================
     const SAVE_KEY = 'slice_that_fish_vn_v1';
+    const ALL_KNIFE_IDS = KNIVES.map(k => k.id);
     let saveData = {
       coins: 0,
-      ownedKnives: ['oldpal'],
-      equippedKnife: 'oldpal',
+      ownedKnives: [...ALL_KNIFE_IDS],
+      equippedKnife: 'chili',
       bestMissStreak: 0,
       clearedStages: [],
     };
@@ -530,9 +496,8 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           saveData = { ...saveData, ...parsed };
-          if (!Array.isArray(saveData.ownedKnives) || !saveData.ownedKnives.includes('oldpal')) {
-            saveData.ownedKnives = ['oldpal'];
-          }
+          saveData.ownedKnives = [...ALL_KNIFE_IDS]; // Always keep all 10 knives FREE & unlocked!
+          if (!KNIVES.some(k => k.id === saveData.equippedKnife)) saveData.equippedKnife = 'chili';
           if (!Array.isArray(saveData.clearedStages)) saveData.clearedStages = [];
         }
       }
@@ -731,11 +696,25 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Extra-wide artisan oiled-oak butcher-block board (+200px wider!)
-    const BOARD = { x: -580, y: -260, w: 1160, h: 520, r: 38, thickness: 38 };
+    // Colossal restaurant oiled-oak cutting board (pannable camera arena!)
+    const BOARD = { x: -740, y: -340, w: 1480, h: 680, r: 42, thickness: 42 };
+    const CAM_LIMIT = { x: 420, y: 215 };
+    const cam = {
+      x: 0, y: 0, tx: 0, ty: 0,
+      dragging: false, dragSX: 0, dragSY: 0, dragCX: 0, dragCY: 0,
+      manualTimer: 0,
+    };
+    const panKeys = new Set();
     let rotated = false; // universal 90° clockwise software rotation for PC & mobile PE
 
     const VIEW = { w: 1280, h: 720, effW: 1280, effH: 720, scale: 1, cx: 640, cy: 360, tilt: 0.80, dpr: 1 };
+
+    function clampCam(x, y) {
+      return {
+        x: Math.max(-CAM_LIMIT.x, Math.min(CAM_LIMIT.x, x)),
+        y: Math.max(-CAM_LIMIT.y, Math.min(CAM_LIMIT.y, y)),
+      };
+    }
 
     function resize() {
       const w = window.innerWidth;
@@ -748,7 +727,7 @@
       VIEW.effW = rotated ? h : w;
       VIEW.effH = rotated ? w : h;
       const portraitEff = VIEW.effW < VIEW.effH * 0.96;
-      const worldW = portraitEff ? 1520 : 1560;
+      const worldW = portraitEff ? 1480 : 1420;
       const worldH = portraitEff ? 820 : 760;
       VIEW.scale = Math.min(VIEW.effW / worldW, VIEW.effH / worldH);
       VIEW.cx = VIEW.effW * 0.5;
@@ -765,7 +744,6 @@
       document.getElementById('rotateLabel').textContent = rotated ? '90°' : 'Xoay';
       resize();
       updateSpeechPos();
-      // Gently hint mobile browsers if supported (ignore rejection silently)
       try {
         if (screen.orientation && screen.orientation.lock) {
           if (rotated) screen.orientation.lock('landscape').catch(() => {});
@@ -791,31 +769,33 @@
       };
     }
 
-    // Pseudo-3D tabletop perspective projection in effective viewport space
+    // Pseudo-3D tabletop perspective projection with smooth camera pan
     function proj(wx, wy, wz = 0) {
-      const p = 1 + (wy / 1700) * 0.14;
-      const sx = VIEW.cx + wx * p * VIEW.scale;
-      const sy = VIEW.cy + (wy * VIEW.tilt * p - wz * 1.02 * p) * VIEW.scale;
+      const lx = wx - cam.x;
+      const ly = wy - cam.y;
+      const p = 1 + (ly / 1700) * 0.14;
+      const sx = VIEW.cx + lx * p * VIEW.scale;
+      const sy = VIEW.cy + (ly * VIEW.tilt * p - wz * 1.02 * p) * VIEW.scale;
       return { x: sx, y: sy, s: p * VIEW.scale, p };
     }
     function unproj(sx, sy) {
       const eff = screenToEff(sx, sy);
       const ny = (eff.y - VIEW.cy) / VIEW.scale;
       const k = 0.14 / 1700;
-      let wy = ny / VIEW.tilt;
+      let ly = ny / VIEW.tilt;
       for (let i = 0; i < 3; i++) {
-        const p = 1 + wy * k;
-        wy = ny / (VIEW.tilt * p);
+        const p = 1 + ly * k;
+        ly = ny / (VIEW.tilt * p);
       }
-      const p = 1 + wy * k;
-      const wx = (eff.x - VIEW.cx) / (VIEW.scale * p);
-      return { x: wx, y: wy };
+      const p = 1 + ly * k;
+      const lx = (eff.x - VIEW.cx) / (VIEW.scale * p);
+      return { x: lx + cam.x, y: ly + cam.y };
     }
     resize();
 
     // ==================== PROCEDURAL ULTRA-HD PBR TEXTURES ====================
     const woodTex = document.createElement('canvas');
-    woodTex.width = 768; woodTex.height = 768;
+    woodTex.width = 1024; woodTex.height = 1024;
     (function buildWoodCounter() {
       const c = woodTex.getContext('2d');
       const plankCount = 8;
@@ -824,58 +804,51 @@
       for (let i = 0; i < plankCount; i++) {
         const y = i * plankH;
         c.fillStyle = tones[i % tones.length];
-        c.fillRect(0, y, 768, plankH + 1);
-        // Deep oiled-walnut plank bevel shading
+        c.fillRect(0, y, 1024, plankH + 1);
         const g = c.createLinearGradient(0, y, 0, y + plankH);
-        g.addColorStop(0, 'rgba(255,218,165,0.12)');
-        g.addColorStop(0.14, 'rgba(255,205,145,0.04)');
-        g.addColorStop(0.70, 'rgba(0,0,0,0.04)');
-        g.addColorStop(1, 'rgba(12,4,0,0.34)');
+        g.addColorStop(0, 'rgba(255,218,165,0.14)');
+        g.addColorStop(0.14, 'rgba(255,205,145,0.05)');
+        g.addColorStop(0.70, 'rgba(0,0,0,0.05)');
+        g.addColorStop(1, 'rgba(12,4,0,0.36)');
         c.fillStyle = g;
-        c.fillRect(0, y, 768, plankH);
-
-        // Organic wood cathedral grain curves
-        for (let k = 0; k < 58; k++) {
+        c.fillRect(0, y, 1024, plankH);
+        for (let k = 0; k < 72; k++) {
           const gy = y + Math.random() * plankH;
-          c.strokeStyle = Math.random() > 0.35 ? 'rgba(28,12,3,0.22)' : 'rgba(222,162,98,0.10)';
-          c.lineWidth = 0.6 + Math.random() * 1.6;
+          c.strokeStyle = Math.random() > 0.35 ? 'rgba(28,12,3,0.22)' : 'rgba(222,162,98,0.11)';
+          c.lineWidth = 0.7 + Math.random() * 1.7;
           c.beginPath();
           c.moveTo(0, gy);
-          c.bezierCurveTo(210, gy + (Math.random() - 0.5) * 11, 520, gy + (Math.random() - 0.5) * 11, 768, gy);
+          c.bezierCurveTo(320, gy + (Math.random() - 0.5) * 14, 720, gy + (Math.random() - 0.5) * 14, 1024, gy);
           c.stroke();
         }
-        // Subtle organic wood pores / speckles
-        for (let d = 0; d < 120; d++) {
+        for (let d = 0; d < 160; d++) {
           c.fillStyle = Math.random() > 0.5 ? 'rgba(20,8,2,0.18)' : 'rgba(255,214,160,0.06)';
-          c.fillRect(Math.random() * 768, y + Math.random() * plankH, 2 + Math.random() * 6, 1);
+          c.fillRect(Math.random() * 1024, y + Math.random() * plankH, 2 + Math.random() * 8, 1);
         }
-        // Rich walnut knot rings
         if (i % 3 === 1) {
-          const kx = 120 + Math.random() * 520;
-          const ky = y + 24 + Math.random() * (plankH - 48);
+          const kx = 160 + Math.random() * 700;
+          const ky = y + 28 + Math.random() * (plankH - 56);
           c.fillStyle = 'rgba(22,8,2,0.28)';
-          c.beginPath(); c.ellipse(kx, ky, 8, 3.2, 0.05, 0, Math.PI * 2); c.fill();
-          for (let r = 4; r <= 24; r += 4) {
+          c.beginPath(); c.ellipse(kx, ky, 9, 3.8, 0.05, 0, Math.PI * 2); c.fill();
+          for (let r = 4; r <= 28; r += 4) {
             c.strokeStyle = 'rgba(26,10,2,0.18)'; c.lineWidth = 1.2;
-            c.beginPath(); c.ellipse(kx, ky, r * 2.2, r * 0.62, 0.04, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.ellipse(kx, ky, r * 2.4, r * 0.65, 0.04, 0, Math.PI * 2); c.stroke();
           }
         }
-        // Deep chamfered plank seam + oil rim light
-        c.fillStyle = 'rgba(14,5,1,0.72)';
-        c.fillRect(0, y, 768, 2.4);
-        c.fillStyle = 'rgba(255,218,162,0.12)';
-        c.fillRect(0, y + 2.4, 768, 1);
+        c.fillStyle = 'rgba(14,5,1,0.74)';
+        c.fillRect(0, y, 1024, 2.6);
+        c.fillStyle = 'rgba(255,218,162,0.13)';
+        c.fillRect(0, y + 2.6, 1024, 1.1);
       }
-      // Vertical staggered plank joints with tiny dark iron dowel pins
-      [210, 560, 380, 130].forEach((jx, idx) => {
+      [270, 740, 490, 170].forEach((jx, idx) => {
         const py = (idx * 2) * plankH;
-        c.fillStyle = 'rgba(16,6,1,0.52)';
-        c.fillRect(jx, py, 2, plankH);
-        c.fillStyle = 'rgba(20,12,6,0.65)';
-        c.beginPath(); c.arc(jx - 8, py + 16, 2.3, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(jx - 8, py + plankH - 16, 2.3, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(jx + 10, py + 16, 2.3, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(jx + 10, py + plankH - 16, 2.3, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(16,6,1,0.54)';
+        c.fillRect(jx, py, 2.2, plankH);
+        c.fillStyle = 'rgba(20,12,6,0.68)';
+        c.beginPath(); c.arc(jx - 9, py + 18, 2.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(jx - 9, py + plankH - 18, 2.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(jx + 11, py + 18, 2.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(jx + 11, py + plankH - 18, 2.5, 0, Math.PI * 2); c.fill();
       });
     })();
 
@@ -956,191 +929,140 @@
 
     const boardBase = document.createElement('canvas');
     boardBase.width = BOARD.w; boardBase.height = BOARD.h;
-    (function buildBoardTexture() {
+    const hdAssets = { walnut: null, oak: null, damascus: null };
+
+    function buildBoardTexture() {
       const c = boardBase.getContext('2d');
+      c.clearRect(0, 0, BOARD.w, BOARD.h);
       c.save();
       roundRectPath(c, 0, 0, BOARD.w, BOARD.h, BOARD.r);
       c.clip();
 
-      // Master-grade restaurant solid edge-grain oiled oak & honey-walnut staves!
-      const staveCount = 9;
-      const sh = BOARD.h / staveCount;
-      const staveTones = [
-        ['#cb9c62', '#bd8b50'], ['#d4a870', '#c4945a'], ['#c08d52', '#ad7b42'],
-        ['#d9af79', '#ca9a61'], ['#c7975c', '#b6854c'], ['#d2a46c', '#c19156'],
-        ['#bd8a4f', '#aa773f'], ['#d6aa73', '#c5955c'], ['#c99a60', '#b7864d'],
-      ];
-      for (let i = 0; i < staveCount; i++) {
-        const y = i * sh;
-        const [tA, tB] = staveTones[i];
-        const sg = c.createLinearGradient(0, y, BOARD.w, y + sh);
-        sg.addColorStop(0, tA);
-        sg.addColorStop(0.52, tB);
-        sg.addColorStop(1, tA);
-        c.fillStyle = sg;
-        c.fillRect(0, y, BOARD.w, sh + 1);
-
-        // Individual stave depth shading across width
-        const vg = c.createLinearGradient(0, y, 0, y + sh);
-        vg.addColorStop(0, 'rgba(255,244,216,0.12)');
-        vg.addColorStop(0.18, 'rgba(255,238,198,0.03)');
-        vg.addColorStop(0.84, 'rgba(60,30,8,0.08)');
-        vg.addColorStop(1, 'rgba(42,20,4,0.22)');
-        c.fillStyle = vg;
-        c.fillRect(0, y, BOARD.w, sh);
-
-        // Continuous fine organic wood fiber veins + flowing cathedral grain
-        const knotX = (i === 1 || i === 4 || i === 7) ? (190 + ((i * 237) % 580)) : -999;
-        const knotY = y + sh * (0.35 + ((i * 19) % 30) / 100);
-        for (let f = 0; f < 46; f++) {
-          const baseY = y + (f / 46) * sh + (Math.random() - 0.5) * 1.4;
-          const dark = Math.random() > 0.34;
-          c.strokeStyle = dark
-            ? `rgba(74, 38, 12, ${(0.08 + Math.random() * 0.16).toFixed(3)})`
-            : `rgba(255, 240, 206, ${(0.06 + Math.random() * 0.12).toFixed(3)})`;
-          c.lineWidth = 0.65 + Math.random() * 1.25;
-          c.beginPath();
-          for (let x = 0; x <= BOARD.w; x += 24) {
-            let wy = baseY + Math.sin(x * 0.0085 + i * 1.7 + f * 0.18) * 3.0
-              + Math.cos(x * 0.022 + f * 0.5) * 0.9;
-            // Bend grain organically around wood knots!
-            const dx = x - knotX;
-            if (Math.abs(dx) < 110) {
-              const dy = wy - knotY;
-              const push = Math.exp(-(dx * dx) / 3600 - (dy * dy) / 280) * 8.5 * (dy >= 0 ? 1 : -1);
-              wy += push;
-            }
-            if (x === 0) c.moveTo(x, wy);
-            else c.lineTo(x, wy);
+      if (hdAssets.oak) {
+        // Real macro photography oiled-oak butcher-block surface!
+        c.drawImage(hdAssets.oak, 0, 0, BOARD.w, BOARD.h);
+      } else {
+        // Instant procedural oiled-oak fallback while HD photo loads
+        const staveCount = 11;
+        const sh = BOARD.h / staveCount;
+        const staveTones = [
+          ['#cb9c62', '#bd8b50'], ['#d4a870', '#c4945a'], ['#c08d52', '#ad7b42'],
+          ['#d9af79', '#ca9a61'], ['#c7975c', '#b6854c'], ['#d2a46c', '#c19156'],
+          ['#bd8a4f', '#aa773f'], ['#d6aa73', '#c5955c'], ['#c99a60', '#b7864d'],
+        ];
+        for (let i = 0; i < staveCount; i++) {
+          const y = i * sh;
+          const [tA, tB] = staveTones[i % staveTones.length];
+          const sg = c.createLinearGradient(0, y, BOARD.w, y + sh);
+          sg.addColorStop(0, tA); sg.addColorStop(0.52, tB); sg.addColorStop(1, tA);
+          c.fillStyle = sg;
+          c.fillRect(0, y, BOARD.w, sh + 1);
+          const vg = c.createLinearGradient(0, y, 0, y + sh);
+          vg.addColorStop(0, 'rgba(255,244,216,0.12)');
+          vg.addColorStop(0.84, 'rgba(60,30,8,0.08)');
+          vg.addColorStop(1, 'rgba(42,20,4,0.22)');
+          c.fillStyle = vg;
+          c.fillRect(0, y, BOARD.w, sh);
+          if (i > 0) {
+            c.fillStyle = 'rgba(54, 28, 8, 0.26)';
+            c.fillRect(0, y - 0.6, BOARD.w, 1.2);
           }
-          c.stroke();
         }
-
-        // Authentic dark medullary oak pores / vessels
-        for (let p = 0; p < 140; p++) {
-          c.fillStyle = Math.random() > 0.35 ? 'rgba(64,32,10,0.16)' : 'rgba(255,244,218,0.11)';
-          c.fillRect(Math.random() * BOARD.w, y + Math.random() * sh, 3 + Math.random() * 11, 0.85);
-        }
-
-        // Organic wood knot concentric heartwood rings
-        if (knotX > 0) {
-          c.save();
-          const kg = c.createRadialGradient(knotX, knotY, 1, knotX, knotY, 14);
-          kg.addColorStop(0, 'rgba(34,15,4,0.78)');
-          kg.addColorStop(0.5, 'rgba(68,34,10,0.45)');
-          kg.addColorStop(1, 'rgba(68,34,10,0)');
-          c.fillStyle = kg;
-          c.beginPath(); c.ellipse(knotX, knotY, 16, 7.5, 0.04, 0, Math.PI * 2); c.fill();
-          for (let r = 1; r <= 4; r++) {
-            c.strokeStyle = `rgba(48,24,6,${(0.30 - r * 0.05).toFixed(2)})`;
-            c.lineWidth = 1.0;
-            c.beginPath(); c.ellipse(knotX, knotY, 12 + r * 8, 5 + r * 2.5, 0.04, 0, Math.PI * 2); c.stroke();
-          }
-          c.restore();
-        }
-
-        // Ultra-fine hairline glued stave joint
-        if (i > 0) {
-          c.fillStyle = 'rgba(54, 28, 8, 0.28)';
-          c.fillRect(0, y - 0.6, BOARD.w, 1.3);
-          c.fillStyle = 'rgba(255, 244, 212, 0.14)';
-          c.fillRect(0, y + 0.7, BOARD.w, 0.8);
-        }
-      }
-
-      // Subtle pre-worn chef knife patina clustered delicately near center of board
-      for (let m = 0; m < 65; m++) {
-        const mx = BOARD.w * 0.5 + (Math.random() - 0.5) * 460;
-        const my = BOARD.h * 0.5 + (Math.random() - 0.5) * 250;
-        const ma = (Math.random() - 0.5) * 0.65 + (m % 4 === 0 ? Math.PI * 0.5 : 0);
-        const ml = 18 + Math.random() * 58;
-        c.strokeStyle = m % 2 === 0 ? 'rgba(255, 244, 218, 0.14)' : 'rgba(62, 32, 10, 0.10)';
-        c.lineWidth = 0.85;
-        c.beginPath();
-        c.moveTo(mx - Math.cos(ma) * ml * 0.5, my - Math.sin(ma) * ml * 0.5);
-        c.lineTo(mx + Math.cos(ma) * ml * 0.5, my + Math.sin(ma) * ml * 0.5);
-        c.stroke();
       }
 
       // Warm directional key-light mineral-oil studio sheen (top-left bright → bottom-right rich shade)
       const lg = c.createRadialGradient(BOARD.w * 0.24, BOARD.h * 0.18, 40, BOARD.w * 0.5, BOARD.h * 0.5, BOARD.w * 0.72);
-      lg.addColorStop(0, 'rgba(255,250,232,0.28)');
-      lg.addColorStop(0.38, 'rgba(255,244,210,0.08)');
-      lg.addColorStop(0.74, 'rgba(38,18,4,0.08)');
-      lg.addColorStop(1, 'rgba(36,16,3,0.28)');
+      lg.addColorStop(0, 'rgba(255,250,232,0.18)');
+      lg.addColorStop(0.45, 'rgba(255,244,210,0.04)');
+      lg.addColorStop(1, 'rgba(36,16,3,0.24)');
       c.fillStyle = lg;
       c.fillRect(0, 0, BOARD.w, BOARD.h);
 
-      // Subtle tactile oil micro-grain
-      for (let n = 0; n < 850; n++) {
-        c.fillStyle = Math.random() > 0.5 ? 'rgba(255,248,224,0.065)' : 'rgba(54,26,6,0.055)';
-        c.fillRect(Math.random() * BOARD.w, Math.random() * BOARD.h, 2, 1);
-      }
-
       // Routed deep juice groove with dual specular bevel
-      const gx = 60, gy = 30, gw = BOARD.w - 92, gh = BOARD.h - 60, gr = 24;
-      c.strokeStyle = 'rgba(52, 26, 7, 0.52)';
-      c.lineWidth = 12.5;
+      const gx = 60, gy = 32, gw = BOARD.w - 94, gh = BOARD.h - 64, gr = 26;
+      c.strokeStyle = 'rgba(52, 26, 7, 0.56)';
+      c.lineWidth = 13;
       roundRectPath(c, gx, gy, gw, gh, gr);
       c.stroke();
       c.strokeStyle = 'rgba(112, 64, 24, 0.36)';
-      c.lineWidth = 6;
+      c.lineWidth = 6.2;
       roundRectPath(c, gx, gy, gw, gh, gr);
       c.stroke();
       c.strokeStyle = 'rgba(255, 240, 200, 0.45)';
       c.lineWidth = 2.2;
-      roundRectPath(c, gx + 5.2, gy + 5.2, gw - 10.4, gh - 10.4, gr - 4);
+      roundRectPath(c, gx + 5.5, gy + 5.5, gw - 11, gh - 11, gr - 4);
       c.stroke();
-      c.strokeStyle = 'rgba(42, 20, 5, 0.50)';
+      c.strokeStyle = 'rgba(42, 20, 5, 0.52)';
       c.lineWidth = 2;
-      roundRectPath(c, gx - 5.2, gy - 5.2, gw + 10.4, gh + 10.4, gr + 4);
+      roundRectPath(c, gx - 5.5, gy - 5.5, gw + 11, gh + 11, gr + 4);
       c.stroke();
 
       // Subtle laser-burned artisan maker mark inside lower-left corner
       c.save();
-      c.font = '800 13px system-ui, -apple-system, sans-serif';
-      c.fillStyle = 'rgba(56, 26, 6, 0.46)';
-      c.fillText('BẾP XỊN · VN', 86, BOARD.h - 46);
-      c.strokeStyle = 'rgba(56, 26, 6, 0.32)';
-      c.lineWidth = 1.2;
-      c.strokeRect(79, BOARD.h - 62, 104, 22);
+      c.font = '800 14px system-ui, -apple-system, sans-serif';
+      c.fillStyle = 'rgba(48, 22, 5, 0.52)';
+      c.fillText('BẾP XỊN · VN', 88, BOARD.h - 48);
+      c.strokeStyle = 'rgba(48, 22, 5, 0.36)';
+      c.lineWidth = 1.3;
+      c.strokeRect(80, BOARD.h - 65, 112, 24);
       c.restore();
 
       // Brushed brass corner pin inlays (artisan butcher-block detailing)
-      [[84, 52], [BOARD.w - 56, 52], [BOARD.w - 56, BOARD.h - 52]].forEach(([px, py]) => {
-        c.fillStyle = 'rgba(38, 18, 3, 0.58)';
-        c.beginPath(); c.arc(px, py, 6.4, 0, Math.PI * 2); c.fill();
-        const pinG = c.createRadialGradient(px - 2, py - 2, 0.5, px, py, 5.2);
+      [[86, 56], [BOARD.w - 58, 56], [BOARD.w - 58, BOARD.h - 56]].forEach(([px, py]) => {
+        c.fillStyle = 'rgba(38, 18, 3, 0.62)';
+        c.beginPath(); c.arc(px, py, 6.8, 0, Math.PI * 2); c.fill();
+        const pinG = c.createRadialGradient(px - 2, py - 2, 0.5, px, py, 5.6);
         pinG.addColorStop(0, '#fef9c3');
         pinG.addColorStop(0.55, '#eab308');
         pinG.addColorStop(1, '#78350f');
         c.fillStyle = pinG;
-        c.beginPath(); c.arc(px, py, 5.0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = 'rgba(255,255,255,0.72)';
-        c.beginPath(); c.arc(px - 1.5, py - 1.5, 1.3, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(px, py, 5.4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        c.beginPath(); c.arc(px - 1.6, py - 1.6, 1.4, 0, Math.PI * 2); c.fill();
       });
 
       // Outer chamfer rim highlight
       roundRectPath(c, 4, 4, BOARD.w - 8, BOARD.h - 8, BOARD.r - 3);
-      c.strokeStyle = 'rgba(255,244,212,0.44)';
-      c.lineWidth = 2.4;
+      c.strokeStyle = 'rgba(255,244,212,0.48)';
+      c.lineWidth = 2.6;
       c.stroke();
 
       // Left handle cutout with inlaid brushed brass eyelet trim!
       c.fillStyle = '#361d0b';
-      roundRectPath(c, 16, BOARD.h * 0.5 - 50, 24, 100, 12);
+      roundRectPath(c, 16, BOARD.h * 0.5 - 56, 26, 112, 13);
       c.fill();
-      const brassG = c.createLinearGradient(16, BOARD.h * 0.5 - 50, 40, BOARD.h * 0.5 + 50);
+      const brassG = c.createLinearGradient(16, BOARD.h * 0.5 - 56, 42, BOARD.h * 0.5 + 56);
       brassG.addColorStop(0, '#fef08a');
       brassG.addColorStop(0.45, '#b45309');
       brassG.addColorStop(0.75, '#f59e0b');
       brassG.addColorStop(1, '#78350f');
       c.strokeStyle = brassG;
-      c.lineWidth = 3.6;
-      roundRectPath(c, 16, BOARD.h * 0.5 - 50, 24, 100, 12);
+      c.lineWidth = 3.8;
+      roundRectPath(c, 16, BOARD.h * 0.5 - 56, 26, 112, 13);
       c.stroke();
       c.restore();
-    })();
+    }
+    buildBoardTexture();
+
+    // Load real photorealistic studio macro photography textures (2.7 MB HD asset pack)
+    function loadHDPhoto(src, onReady) {
+      const img = new Image();
+      img.onload = () => onReady(img);
+      img.src = src;
+    }
+    loadHDPhoto('assets/walnut_counter.jpg', img => {
+      hdAssets.walnut = img;
+      const c = woodTex.getContext('2d');
+      c.drawImage(img, 0, 0, woodTex.width, woodTex.height);
+    });
+    loadHDPhoto('assets/oak_board.jpg', img => {
+      hdAssets.oak = img;
+      buildBoardTexture();
+    });
+    loadHDPhoto('assets/damascus_steel.jpg', img => {
+      hdAssets.damascus = img;
+      Object.keys(knifeBladeCache).forEach(k => delete knifeBladeCache[k]);
+    });
 
     // Persistent chop scars canvas + fading wet fish puddle canvas
     const scarsCanvas = document.createElement('canvas');
@@ -1172,9 +1094,22 @@
       g.fillStyle = bg;
       g.fillRect(0, 0, 164, 88);
 
-      // Subtle anisotropic horizontal brushed satin steel micro-scratches
-      for (let s = 0; s < 54; s++) {
-        const sy = 22 + Math.random() * 58;
+      if (hdAssets.damascus) {
+        // Composite REAL hand-hammered tsuchime + layered Damascus macro steel photo!
+        g.save();
+        g.globalAlpha = 0.78;
+        g.globalCompositeOperation = 'multiply';
+        g.drawImage(hdAssets.damascus, 0, 0, 164, 88);
+        g.restore();
+        g.save();
+        g.globalAlpha = 0.34;
+        g.globalCompositeOperation = 'screen';
+        g.drawImage(hdAssets.damascus, 0, 0, 164, 88);
+        g.restore();
+      } else {
+        // Subtle anisotropic horizontal brushed satin steel micro-scratches
+        for (let s = 0; s < 54; s++) {
+          const sy = 22 + Math.random() * 58;
         g.strokeStyle = Math.random() > 0.45 ? 'rgba(255,255,255,0.16)' : 'rgba(22,30,42,0.09)';
         g.lineWidth = 0.65;
         g.beginPath(); g.moveTo(0, sy); g.lineTo(164, sy + (Math.random() - 0.5) * 1.4); g.stroke();
@@ -1224,6 +1159,7 @@
           g.fillStyle = dg;
           g.beginPath(); g.ellipse(dx, hy, 6.6, 4.6, 0.16, 0, Math.PI * 2); g.fill();
         }
+      }
       }
 
       // Mirror-polished convex hagane bevel cutting edge + crisp razor micro-glint!
@@ -1363,51 +1299,52 @@
     const speedLines = [];
     const fishGhosts = [];
     const fishTrail = [];
+    const slashEffects = [];
     let lastDodgeType = '';
 
     // Scattered black & green peppercorns, sea-salt pyramids & chili flakes
-    const spiceSpecks = Array.from({ length: 62 }, () => {
+    const spiceSpecks = Array.from({ length: 78 }, () => {
       const side = Math.random();
       let sx, sy;
-      if (side < 0.25) { sx = -770 + Math.random() * 160; sy = -290 + Math.random() * 580; }
-      else if (side < 0.5) { sx = 610 + Math.random() * 160; sy = -290 + Math.random() * 580; }
-      else if (side < 0.75) { sx = -570 + Math.random() * 1140; sy = -355 + Math.random() * 78; }
-      else { sx = -570 + Math.random() * 1140; sy = 285 + Math.random() * 68; }
+      if (side < 0.25) { sx = -960 + Math.random() * 195; sy = -380 + Math.random() * 760; }
+      else if (side < 0.5) { sx = 765 + Math.random() * 195; sy = -380 + Math.random() * 760; }
+      else if (side < 0.75) { sx = -720 + Math.random() * 1440; sy = -450 + Math.random() * 90; }
+      else { sx = -720 + Math.random() * 1440; sy = 365 + Math.random() * 82; }
       const kind = Math.random();
       return {
         x: sx, y: sy,
-        r: 1.9 + Math.random() * 2.7,
+        r: 2.0 + Math.random() * 2.8,
         kind: kind > 0.70 ? 'salt' : kind > 0.44 ? 'greenPepper' : kind > 0.20 ? 'pepper' : 'chili'
       };
     });
 
     // Ambient sunlit kitchen dust motes
-    const dustMotes = Array.from({ length: 28 }, () => ({
+    const dustMotes = Array.from({ length: 34 }, () => ({
       x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 3.0,
       spd: 0.006 + Math.random() * 0.015, phase: Math.random() * Math.PI * 2
     }));
 
-    // Upgraded Props arranged gracefully around the extra-wide 1160x520 board
+    // Upgraded Props arranged gracefully around the colossal 1480x680 board
     let props = [];
     function resetProps() {
       props = [
-        { type: 'plate', x: -682, y: -92, r: 74, shake: 0, cracks: 0, angle: -0.08 },
-        { type: 'soyBowl', x: -676, y: 118, r: 52, shake: 0, splashes: 0, angle: 0.04 },
-        { type: 'lemonDish', x: 682, y: -158, r: 64, shake: 0, hits: 0, angle: 0.14 },
-        { type: 'herb', x: 652, y: -265, r: 34, shake: 0, angle: 0.42 },
-        { type: 'chopsticks', x: 688, y: 122, r: 56, shake: 0, angle: -0.18 },
-        { type: 'lemonHalf', x: -465, y: -312, r: 28, shake: 0, angle: 0.28 },
-        { type: 'lemonHalf', x: -402, y: -320, r: 24, shake: 0, angle: -0.45 },
-        { type: 'tomato', x: -290, y: -312, r: 30, shake: 0, squashed: 0, angle: 0.2 },
-        { type: 'tomato', x: -212, y: -318, r: 26, shake: 0, squashed: 0, angle: -0.35 },
-        { type: 'chili', x: -634, y: -232, r: 26, shake: 0, angle: -0.52 },
-        { type: 'chili', x: -652, y: 242, r: 25, shake: 0, angle: 0.85 },
-        { type: 'chili', x: 648, y: 248, r: 27, shake: 0, angle: -1.1 },
-        { type: 'chili', x: 365, y: -308, r: 25, shake: 0, angle: 0.25 },
-        { type: 'saltBowl', x: 485, y: -312, r: 36, shake: 0, angle: 0 },
-        { type: 'scallion', x: 676, y: -32, r: 44, shake: 0, angle: -0.32 },
-        { type: 'garlic', x: 638, y: 314, r: 26, shake: 0, angle: 0.12 },
-        { type: 'garlic', x: -630, y: 314, r: 24, shake: 0, angle: -0.35 },
+        { type: 'plate', x: -852, y: -115, r: 74, shake: 0, cracks: 0, angle: -0.08 },
+        { type: 'soyBowl', x: -846, y: 128, r: 52, shake: 0, splashes: 0, angle: 0.04 },
+        { type: 'lemonDish', x: 852, y: -175, r: 64, shake: 0, hits: 0, angle: 0.14 },
+        { type: 'herb', x: 822, y: -292, r: 34, shake: 0, angle: 0.42 },
+        { type: 'chopsticks', x: 858, y: 145, r: 56, shake: 0, angle: -0.18 },
+        { type: 'lemonHalf', x: -575, y: -395, r: 28, shake: 0, angle: 0.28 },
+        { type: 'lemonHalf', x: -508, y: -402, r: 24, shake: 0, angle: -0.45 },
+        { type: 'tomato', x: -380, y: -396, r: 30, shake: 0, squashed: 0, angle: 0.2 },
+        { type: 'tomato', x: -300, y: -402, r: 26, shake: 0, squashed: 0, angle: -0.35 },
+        { type: 'chili', x: -802, y: -275, r: 26, shake: 0, angle: -0.52 },
+        { type: 'chili', x: -818, y: 285, r: 25, shake: 0, angle: 0.85 },
+        { type: 'chili', x: 818, y: 295, r: 27, shake: 0, angle: -1.1 },
+        { type: 'chili', x: 455, y: -392, r: 25, shake: 0, angle: 0.25 },
+        { type: 'saltBowl', x: 590, y: -396, r: 36, shake: 0, angle: 0 },
+        { type: 'scallion', x: 846, y: -22, r: 44, shake: 0, angle: -0.32 },
+        { type: 'garlic', x: 798, y: 392, r: 26, shake: 0, angle: 0.12 },
+        { type: 'garlic', x: -790, y: 392, r: 24, shake: 0, angle: -0.35 },
       ];
     }
     resetProps();
@@ -1474,7 +1411,25 @@
       return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
     }
     function currentSpecies() { return FISH_SPECIES[stageIndex]; }
-    function currentDiff() { return DIFFICULTIES[runLocked ? lockedDiff : difficulty]; }
+    // Progressive per-level scaling: Lv 1 (stageIndex 0) = exact base difficulty!
+    function currentDiff() {
+      const base = DIFFICULTIES[runLocked ? lockedDiff : difficulty];
+      const maxLv = Math.max(1, FISH_SPECIES.length - 1);
+      const t = stageIndex / maxLv; // 0.00 at Lv 1 -> 1.00 at Lv 24
+      if (t <= 0) return base;
+      return {
+        ...base,
+        vulnerableSec: Math.max(0.08, +(base.vulnerableSec * (1 - 0.34 * t)).toFixed(3)),
+        idleWaitMin: Math.max(0.14, +(base.idleWaitMin * (1 - 0.28 * t)).toFixed(3)),
+        idleWaitMax: Math.max(0.32, +(base.idleWaitMax * (1 - 0.28 * t)).toFixed(3)),
+        reactDodgeProb: Math.min(0.9992, base.reactDodgeProb + (1 - base.reactDodgeProb) * (0.48 * t)),
+        idleDodgeProb: Math.min(0.9995, base.idleDodgeProb + (1 - base.idleDodgeProb) * (0.42 * t)),
+        playDeadDodgeProb: Math.min(0.9995, base.playDeadDodgeProb + (1 - base.playDeadDodgeProb) * (0.40 * t)),
+        doubleHopChance: Math.min(0.88, base.doubleHopChance + 0.22 * t),
+        speedScale: 1 + 0.28 * t,
+        coinMult: +(base.coinMult * (1 + 0.85 * t)).toFixed(2),
+      };
+    }
     function currentKnife() {
       return KNIVES.find(k => k.id === saveData.equippedKnife) || KNIVES[0];
     }
@@ -1497,7 +1452,7 @@
       fish.perfType = null; fish.perfTimer = 0;
       fish.puffScale = 1; fish.eyePanic = 0; fish.tailSlapAlpha = 0;
       fish.halves = [];
-      fishGhosts.length = 0; fishTrail.length = 0;
+      fishGhosts.length = 0; fishTrail.length = 0; slashEffects.length = 0;
       stageChops = 0;
       stageStartTime = performance.now();
       bonusTimeLeft = 0;
@@ -1703,7 +1658,7 @@
       }
       lastDodgeType = moveType;
 
-      const speedMult = diff.id === 'hell' ? 1.15 : diff.id === 'hard' ? 1.10 : diff.id === 'medium' ? 1.04 : 0.94;
+      const speedMult = (diff.id === 'hell' ? 1.15 : diff.id === 'hard' ? 1.10 : diff.id === 'medium' ? 1.04 : 0.94) * (diff.speedScale || 1);
       const sx = fish.x, sy = fish.y;
       const dx = sx - avoidX, dy = sy - avoidY;
       const baseLen = Math.hypot(dx, dy) || 1;
@@ -1880,11 +1835,87 @@
       sfx.playWhoosh();
     }
 
+    // Signature elemental slash VFX generator (unlocked free for all 10 knives!)
+    function spawnSlashVFX(wx, wy, angle, knife) {
+      const fx = knife.fxType || 'steel';
+      const bolts = [];
+      if (fx === 'lightning') {
+        for (let b = 0; b < 5; b++) {
+          const baseA = angle + (b - 2) * 0.55 + (Math.random() - 0.5) * 0.35;
+          const pts = [{ x: wx, y: wy }];
+          let px = wx, py = wy;
+          for (let s = 1; s <= 6; s++) {
+            const step = 28 + Math.random() * 24;
+            const jitter = (Math.random() - 0.5) * 0.9;
+            px += Math.cos(baseA + jitter) * step;
+            py += Math.sin(baseA + jitter) * step;
+            pts.push({ x: px, y: py });
+          }
+          bolts.push(pts);
+        }
+      }
+      slashEffects.push({ x: wx, y: wy, angle, fx, life: fx === 'lightning' ? 0.36 : 0.48, maxLife: fx === 'lightning' ? 0.36 : 0.48, bolts, seed: Math.random() * 10 });
+      if (slashEffects.length > 10) slashEffects.shift();
+
+      const spawnBurst = (colors, count, speedMin, speedMax, vzBase, sizeMin, sizeMax, shape = 'dot', life = 0.55) => {
+        for (let i = 0; i < count; i++) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const a = angle + side * Math.PI * 0.5 + (Math.random() - 0.5) * 1.45;
+          const spd = speedMin + Math.random() * (speedMax - speedMin);
+          const along = (Math.random() - 0.5) * 140;
+          particles.push({
+            x: wx + Math.cos(angle) * along,
+            y: wy + Math.sin(angle) * along,
+            z: 10 + Math.random() * 18,
+            vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+            vz: vzBase + Math.random() * 220,
+            size: sizeMin + Math.random() * (sizeMax - sizeMin),
+            color: colors[i % colors.length],
+            rot: Math.random() * 6, vr: (Math.random() - 0.5) * 18,
+            life: life * (0.65 + Math.random() * 0.5), maxLife: life * 1.15, shape
+          });
+        }
+      };
+
+      if (fx === 'fire') {
+        spawnBurst(['#fef08a', '#fb923c', '#ef4444', '#dc2626'], 26, 95, 290, 210, 4, 9, 'dot', 0.58);
+        spawnRing(wx, wy, 'rgba(251, 146, 60, 0.90)', 115, 0.38);
+      } else if (fx === 'lightning') {
+        spawnBurst(['#ffffff', '#67e8f9', '#fde047', '#38bdf8'], 24, 150, 380, 180, 3.5, 7, 'rect', 0.38);
+        spawnRing(wx, wy, 'rgba(103, 232, 249, 0.95)', 128, 0.28);
+        flashAlpha = Math.max(flashAlpha, 0.24); flashColor = '#cffafe';
+      } else if (fx === 'rainbow') {
+        spawnBurst(['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'], 28, 110, 290, 215, 4.5, 8.5, 'rect', 0.62);
+        spawnRing(wx, wy, 'rgba(244, 114, 182, 0.90)', 122, 0.42);
+      } else if (fx === 'water') {
+        spawnBurst(['#e0f2fe', '#7dd3fc', '#38bdf8', '#0284c7'], 22, 95, 260, 195, 4, 8, 'dot', 0.52);
+        spawnRing(wx, wy, 'rgba(56, 189, 248, 0.88)', 108, 0.40);
+      } else if (fx === 'gold') {
+        spawnBurst(['#ffffff', '#fef08a', '#facc15', '#d97706'], 24, 100, 275, 210, 4, 8, 'rect', 0.58);
+        spawnRing(wx, wy, 'rgba(250, 204, 21, 0.95)', 118, 0.40);
+      } else if (fx === 'frost') {
+        spawnBurst(['#ffffff', '#e0f2fe', '#7dd3fc', '#38bdf8'], 24, 90, 250, 175, 4.5, 9, 'rect', 0.64);
+        spawnRing(wx, wy, 'rgba(186, 230, 253, 0.94)', 122, 0.44);
+      } else if (fx === 'moon') {
+        spawnBurst(['#fecdd3', '#f43f5e', '#9f1239', '#0f172a'], 22, 110, 280, 190, 4, 8.5, 'rect', 0.54);
+        spawnRing(wx, wy, 'rgba(244, 63, 94, 0.88)', 118, 0.38);
+      } else if (fx === 'venom') {
+        spawnBurst(['#dcfce7', '#4ade80', '#16a34a', '#052e16'], 22, 85, 245, 165, 4, 8.5, 'dot', 0.60);
+        spawnRing(wx, wy, 'rgba(74, 222, 128, 0.90)', 112, 0.40);
+      } else if (fx === 'galaxy') {
+        spawnBurst(['#ffffff', '#e879f9', '#818cf8', '#38bdf8', '#c084fc'], 30, 105, 310, 200, 3.8, 8, 'rect', 0.66);
+        spawnRing(wx, wy, 'rgba(192, 132, 252, 0.94)', 130, 0.45);
+      } else {
+        spawnBurst(['#ffffff', '#e2e8f0', '#fde68a'], 12, 110, 250, 180, 3, 5.5, 'rect', 0.36);
+      }
+    }
+
     function resolveChopImpact() {
       const kx = cleaver.swingX;
       const ky = cleaver.swingY;
       const ka = cleaver.swingAngle;
       cleaver.trailAlpha = 1.0;
+      spawnSlashVFX(kx, ky, ka, currentKnife());
 
       if (mode === 'bonus') {
         addBoardScar(kx, ky, ka, 148);
@@ -2116,6 +2147,43 @@
 
       updateCleaver(dt);
       updateFish(dt);
+
+      // Smooth camera panning: WASD / Arrows -> manual drag -> gentle follow fish
+      if (mode !== 'title') {
+        const panSpd = 680 * dt;
+        let dx = 0, dy = 0;
+        if (panKeys.has('KeyA') || panKeys.has('ArrowLeft')) dx -= 1;
+        if (panKeys.has('KeyD') || panKeys.has('ArrowRight')) dx += 1;
+        if (panKeys.has('KeyW') || panKeys.has('ArrowUp')) dy -= 1;
+        if (panKeys.has('KeyS') || panKeys.has('ArrowDown')) dy += 1;
+        if (dx !== 0 || dy !== 0) {
+          cam.tx += dx * panSpd;
+          cam.ty += dy * panSpd;
+          cam.manualTimer = 2.0;
+        } else if (cam.dragging) {
+          cam.manualTimer = 2.0;
+        } else if (cam.manualTimer > 0) {
+          cam.manualTimer = Math.max(0, cam.manualTimer - dt);
+        } else {
+          // Gentle smart framing tracking fish smoothly across the giant 1480x680 table
+          cam.tx += (fish.x * 0.36 - cam.tx) * Math.min(1, dt * 2.2);
+          cam.ty += (fish.y * 0.32 - cam.ty) * Math.min(1, dt * 2.2);
+        }
+        const cl = clampCam(cam.tx, cam.ty);
+        cam.tx = cl.x; cam.ty = cl.y;
+        cam.x += (cam.tx - cam.x) * Math.min(1, dt * (cam.dragging ? 18 : 7.5));
+        cam.y += (cam.ty - cam.y) * Math.min(1, dt * (cam.dragging ? 18 : 7.5));
+      } else {
+        cam.tx = Math.sin(time * 0.35) * 95;
+        cam.ty = Math.cos(time * 0.28) * 35;
+        cam.x += (cam.tx - cam.x) * Math.min(1, dt * 2.2);
+        cam.y += (cam.ty - cam.y) * Math.min(1, dt * 2.2);
+      }
+
+      for (let i = slashEffects.length - 1; i >= 0; i--) {
+        slashEffects[i].life -= dt;
+        if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
+      }
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
@@ -2504,10 +2572,15 @@
         ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
       }
 
-      // 1) Rich high-res walnut plank countertop
+      // 1) Rich 1024x1024 walnut plank countertop (scrolls smoothly with camera pan!)
+      ctx.save();
       const pat = ctx.createPattern(woodTex, 'repeat');
+      const ox = -cam.x * VIEW.scale;
+      const oy = -cam.y * VIEW.tilt * VIEW.scale;
+      ctx.translate(ox, oy);
       ctx.fillStyle = pat;
-      ctx.fillRect(-60, -60, VIEW.effW + 120, VIEW.effH + 120);
+      ctx.fillRect(-60 - ox, -60 - oy, VIEW.effW + 120, VIEW.effH + 120);
+      ctx.restore();
 
       // Warm overhead kitchen studio lighting + deep vignette
       const vig = ctx.createRadialGradient(VIEW.cx, VIEW.cy * 0.85, 160 * VIEW.scale, VIEW.cx, VIEW.cy, Math.max(VIEW.effW, VIEW.effH) * 0.78);
@@ -2523,7 +2596,7 @@
       // 2) Scattered peppercorns, sea-salt pyramids & chili flakes
       drawSpiceSpecks();
 
-      // 3) Massive artisan staggered end-grain butcher-block cutting board
+      // 3) Massive artisan oiled-oak butcher-block cutting board
       drawCuttingBoard();
 
       // 4) Back props
@@ -2547,8 +2620,9 @@
       // 7) Front props
       props.filter(p => p.y >= 140).forEach(drawProp);
 
-      // 8) Particles
+      // 8) Particles & elemental knife slash VFX (fire, lightning, rainbow, frost, galaxy!)
       drawParticles();
+      drawSlashEffects();
 
       // 9) Master-forged Damascus Cleaver
       drawCleaver();
@@ -2556,8 +2630,11 @@
       // 10) Floating comic callouts
       drawFloatingTexts();
 
-      // 11) Diagonal warm window-pane sunbeams & illuminated dust motes
+      // 11) Diagonal warm window-pane sunbeams, steam wisps & illuminated dust motes
       drawAtmosphere();
+
+      // 11b) Compact pannable arena minimap radar
+      if (mode !== 'title') drawMinimap();
 
       // 12) Impact flash
       if (flashAlpha > 0.01) {
@@ -2570,8 +2647,123 @@
       ctx.restore();
     }
 
+    function drawSlashEffects() {
+      for (const se of slashEffects) {
+        const a = Math.max(0, se.life / se.maxLife);
+        const p = proj(se.x, se.y, 18);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if (se.fx === 'lightning') {
+          se.bolts.forEach(pts => {
+            if (pts.length < 2) return;
+            ctx.beginPath();
+            pts.forEach((pt, idx) => {
+              const sp = proj(pt.x, pt.y, 20);
+              if (idx === 0) ctx.moveTo(sp.x, sp.y);
+              else ctx.lineTo(sp.x, sp.y);
+            });
+            ctx.strokeStyle = `rgba(56, 189, 248, ${(a * 0.72).toFixed(3)})`;
+            ctx.lineWidth = (9 * a + 2) * p.s;
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(a * 0.96).toFixed(3)})`;
+            ctx.lineWidth = (3.0 * a + 0.8) * p.s;
+            ctx.stroke();
+          });
+        } else if (se.fx === 'rainbow') {
+          const cols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
+          ctx.translate(p.x, p.y);
+          ctx.scale(p.s, p.s);
+          ctx.rotate(se.angle);
+          cols.forEach((col, i) => {
+            const off = (i - 3) * 8;
+            ctx.globalAlpha = a * 0.78;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 8.5 * a + 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-115, off);
+            ctx.quadraticCurveTo(0, -48 * (1 - a * 0.45) + off, 115, off);
+            ctx.stroke();
+          });
+        } else if (se.fx === 'fire') {
+          ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); ctx.rotate(se.angle);
+          const fCols = [['#dc2626', 26], ['#fb923c', 16], ['#fef08a', 7]];
+          fCols.forEach(([col, w]) => {
+            ctx.globalAlpha = a * 0.86;
+            ctx.strokeStyle = col; ctx.lineWidth = w * a + 2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-118, 0); ctx.quadraticCurveTo(0, -42 + Math.sin(time * 24 + se.seed) * 10, 118, 0); ctx.stroke();
+          });
+        } else {
+          ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); ctx.rotate(se.angle);
+          const map = {
+            water: ['#0284c7', '#7dd3fc', '#ffffff'],
+            gold: ['#d97706', '#facc15', '#ffffff'],
+            frost: ['#0284c7', '#bae6fd', '#ffffff'],
+            moon: ['#881337', '#f43f5e', '#ffe4e6'],
+            venom: ['#15803d', '#4ade80', '#dcfce7'],
+            galaxy: ['#6d28d9', '#e879f9', '#67e8f9'],
+            steel: ['#94a3b8', '#e2e8f0', '#ffffff'],
+          };
+          const [c1, c2, c3] = map[se.fx] || map.steel;
+          [[c1, 20], [c2, 11], [c3, 4]].forEach(([col, w]) => {
+            ctx.globalAlpha = a * 0.88;
+            ctx.strokeStyle = col; ctx.lineWidth = w * a + 1.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-112, 0); ctx.quadraticCurveTo(0, -34 * a, 112, 0); ctx.stroke();
+          });
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawMinimap() {
+      const mw = 132, mh = 62;
+      const mx = VIEW.effW - mw - 14;
+      const my = VIEW.effH - mh - 56;
+      ctx.save();
+      ctx.fillStyle = 'rgba(28, 15, 7, 0.72)';
+      ctx.strokeStyle = 'rgba(255, 224, 172, 0.45)';
+      ctx.lineWidth = 1.4;
+      roundRectPath(ctx, mx, my, mw, mh, 10);
+      ctx.fill(); ctx.stroke();
+
+      const sx = (mw - 14) / BOARD.w;
+      const sy = (mh - 14) / BOARD.h;
+      const bx = mx + 7;
+      const by = my + 7;
+      ctx.fillStyle = 'rgba(206, 158, 98, 0.42)';
+      ctx.fillRect(bx, by, BOARD.w * sx, BOARD.h * sy);
+
+      // Camera view indicator rectangle
+      const vW = (VIEW.effW / VIEW.scale) * sx;
+      const vH = (VIEW.effH / (VIEW.scale * VIEW.tilt)) * sy;
+      const vx = bx + (cam.x - BOARD.x) * sx - vW * 0.5;
+      const vy = by + (cam.y - BOARD.y) * sy - vH * 0.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(
+        Math.max(mx + 2, vx),
+        Math.max(my + 2, vy),
+        Math.min(mw - 4, vW),
+        Math.min(mh - 4, vH)
+      );
+
+      // Fish glowing dot
+      const fx = bx + (fish.x - BOARD.x) * sx;
+      const fy = by + (fish.y - BOARD.y) * sy;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(fx, fy, 4.0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
+
+      // Cleaver crosshair dot
+      const cx = bx + (cleaver.x - BOARD.x) * sx;
+      const cy = by + (cleaver.y - BOARD.y) * sy;
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(cx, cy, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
     function drawKitchenTowel() {
-      const p = proj(-748, 8, 0);
+      const p = proj(-905, 8, 0);
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(p.s, p.s * VIEW.tilt);
@@ -4081,19 +4273,39 @@
       }
     }
 
-    // ==================== INPUT HANDLING ====================
+    // ==================== INPUT HANDLING (CHOP + PAN CAMERA) ====================
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('pointermove', e => {
+      if (cam.dragging) {
+        const cur = screenToEff(e.clientX, e.clientY);
+        const start = screenToEff(cam.dragSX, cam.dragSY);
+        const dx = (cur.x - start.x) / VIEW.scale;
+        const dy = (cur.y - start.y) / (VIEW.scale * VIEW.tilt);
+        const cl = clampCam(cam.dragCX - dx, cam.dragCY - dy);
+        cam.tx = cl.x; cam.ty = cl.y;
+        return;
+      }
       const w = unproj(e.clientX, e.clientY);
-      cleaver.targetX = Math.max(-680, Math.min(680, w.x));
-      cleaver.targetY = Math.max(-400, Math.min(390, w.y));
+      cleaver.targetX = Math.max(-880, Math.min(880, w.x));
+      cleaver.targetY = Math.max(-460, Math.min(460, w.y));
     });
     canvas.addEventListener('pointerdown', e => {
-      if (e.button !== undefined && e.button !== 0) return;
       if (mode === 'title') return;
+      if (e.button === 2 || e.button === 1) {
+        cam.dragging = true;
+        cam.dragSX = e.clientX; cam.dragSY = e.clientY;
+        cam.dragCX = cam.tx; cam.dragCY = cam.ty;
+        return;
+      }
+      if (e.button !== undefined && e.button !== 0) return;
       const w = unproj(e.clientX, e.clientY);
-      triggerChop(Math.max(-680, Math.min(680, w.x)), Math.max(-400, Math.min(390, w.y)));
+      triggerChop(Math.max(-880, Math.min(880, w.x)), Math.max(-460, Math.min(460, w.y)));
     });
+    window.addEventListener('pointerup', () => { cam.dragging = false; });
     window.addEventListener('keydown', e => {
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        panKeys.add(e.code);
+      }
       if (e.repeat) return;
       if (e.code === 'Escape') { if (isAnyModalOpen()) closeModals(); return; }
       if (isAnyModalOpen()) return;
@@ -4102,8 +4314,14 @@
       else if (e.code === 'KeyR') { if (mode !== 'title') { mode = 'playing'; resetFishForStage(true); } }
       else if (e.code === 'KeyM') { toggleMute(); }
       else if (e.code === 'KeyQ') { toggleRotate(); }
-      else if (e.code === 'KeyF') { cleaver.targetX = fish.x; cleaver.targetY = fish.y; cleaver.x = fish.x; cleaver.y = fish.y; }
+      else if (e.code === 'KeyC') { cam.tx = 0; cam.ty = 0; cam.manualTimer = 0; }
+      else if (e.code === 'KeyF') {
+        cleaver.targetX = fish.x; cleaver.targetY = fish.y; cleaver.x = fish.x; cleaver.y = fish.y;
+        const cl = clampCam(fish.x * 0.55, fish.y * 0.48);
+        cam.tx = cl.x; cam.ty = cl.y;
+      }
     });
+    window.addEventListener('keyup', e => { panKeys.delete(e.code); });
 
     // ==================== UI CONTROLS & MODALS ====================
     function diffClass(id) {
@@ -4127,7 +4345,7 @@
     function updateHUD() {
       const sp = currentSpecies();
       const diff = currentDiff();
-      document.getElementById('stageBadge').textContent = `Màn ${stageIndex + 1}/${FISH_SPECIES.length}`;
+      document.getElementById('stageBadge').textContent = `Cấp ${stageIndex + 1}/${FISH_SPECIES.length}`;
       document.getElementById('fishNameHud').textContent = sp.name;
       document.getElementById('coinHud').textContent = saveData.coins.toLocaleString('vi-VN');
       document.getElementById('statChops').textContent = totalChops;
@@ -4177,6 +4395,7 @@
       totalHits = 0;
       missStreak = 0;
       lastSliceTotalSec = 0;
+      cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0; cam.manualTimer = 0;
       runStartTime = performance.now();
       mode = 'playing';
       closeModals();
@@ -4241,15 +4460,15 @@
         const cleared = saveData.clearedStages.includes(sp.id);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `rounded-2xl p-3 border-2 text-left transition cursor-pointer ${i === stageIndex ? 'border-amber-700 bg-amber-50' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/60'}`;
+        btn.className = `rounded-2xl p-2.5 border-2 text-left transition cursor-pointer ${i === stageIndex ? 'border-amber-700 bg-amber-50 shadow-sm' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/60'}`;
         btn.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="font-black text-sm text-stone-900">${i + 1}. ${sp.name}</span>
-            <span class="inline-block w-4 h-4 rounded-full border border-stone-900/20" style="background:${sp.midColor}"></span>
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-black text-xs text-stone-900 truncate">${i + 1}. ${sp.name}</span>
+            <span class="inline-block w-3.5 h-3.5 shrink-0 rounded-full border border-stone-900/20" style="background:linear-gradient(135deg, ${sp.topColor}, ${sp.midColor}, ${sp.finTip})"></span>
           </div>
-          <div class="text-xs text-stone-600 mt-1 leading-snug">${sp.desc}</div>
-          <div class="text-[11px] font-bold mt-1.5 ${cleared ? 'text-emerald-700' : 'text-amber-800'}">
-            ${cleared ? '✓ Đã từng chém' : `Thưởng gốc: ${sp.baseCoins} xu`}
+          <div class="text-[11px] text-stone-600 mt-0.5 leading-snug line-clamp-2">${sp.desc}</div>
+          <div class="text-[10px] font-bold mt-1 ${cleared ? 'text-emerald-700' : 'text-amber-800'}">
+            ${cleared ? '✓ Đã từng chém' : `Cấp ${i + 1} · +${sp.baseCoins} xu`}
           </div>`;
         btn.onclick = () => { stageIndex = i; mode = 'playing'; closeModals(); resetFishForStage(true); };
         grid.appendChild(btn);
@@ -4264,27 +4483,27 @@
       const grid = document.getElementById('knifeGrid');
       grid.innerHTML = '';
       KNIVES.forEach(k => {
-        const owned = saveData.ownedKnives.includes(k.id);
         const eq = saveData.equippedKnife === k.id;
-        const canBuy = saveData.coins >= k.price;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `rounded-2xl p-3 border-2 text-left transition cursor-pointer ${eq ? 'border-emerald-700 bg-emerald-50' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/70'}`;
+        btn.className = `rounded-2xl p-3 border-2 text-left transition cursor-pointer ${eq ? 'border-emerald-700 bg-emerald-50 shadow-sm' : 'border-stone-900/15 bg-white/80 hover:bg-amber-50/70'}`;
         btn.innerHTML = `
           <div class="h-7 rounded-lg mb-2 border border-stone-900/20 flex items-center overflow-hidden">
             <div class="h-full flex-1" style="background:linear-gradient(90deg, ${k.bladeB}, ${k.bladeA})"></div>
             <div class="h-full w-8" style="background:${k.handle}"></div>
           </div>
-          <div class="font-black text-sm text-stone-900">${k.name}</div>
-          <div class="text-xs font-bold mt-0.5 ${eq ? 'text-emerald-700' : owned ? 'text-stone-600' : canBuy ? 'text-amber-700' : 'text-stone-400'}">
-            ${eq ? '✓ Đang cầm' : owned ? 'Bấm để trang bị' : `${k.price.toLocaleString('vi-VN')} xu`}
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-black text-sm text-stone-900">${k.name}</span>
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950">${k.fxName}</span>
+          </div>
+          <div class="text-xs font-bold mt-0.5 ${eq ? 'text-emerald-700' : 'text-sky-700'}">
+            ${eq ? '✓ Đang cầm' : 'FREE · Bấm để dùng'}
           </div>`;
         btn.onclick = () => {
-          if (owned) { saveData.equippedKnife = k.id; persistSave(); openKnifeModal(); }
-          else if (canBuy) {
-            saveData.coins -= k.price; saveData.ownedKnives.push(k.id); saveData.equippedKnife = k.id;
-            persistSave(); sfx.playCoin(); updateHUD(); openKnifeModal();
-          }
+          saveData.equippedKnife = k.id;
+          persistSave();
+          sfx.playCoin();
+          openKnifeModal();
         };
         grid.appendChild(btn);
       });
