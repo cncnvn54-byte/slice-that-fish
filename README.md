@@ -16,11 +16,12 @@ Game chém cá phản xạ trên bàn thớt gỗ lấy cảm hứng từ **Slic
 - **`M`**: Bật/tắt âm thanh
 
 ## Tính năng nổi bật
-- **Model cá & Boss siêu thực (29 ảnh WebP tách nền nén còn ~763 KB)**: 24 loài cá thật + 5 Đại Boss *Siêu khó* chuyển động uốn lượn theo lưới 24 dải mượt mà, thay thế hoàn toàn hình khối cũ
+- **6 model cá thật khác nhau + 5 Đại Boss *Siêu khó* (11 file WebP lossless tách nền, mỗi model ~354–496 KB, tổng ~5.01 MB)**:
+  - 6 dáng cá tự nhiên riêng biệt (`model_carp`, `model_salmon`, `model_betta`, `model_snapper`, `model_dragon`, `model_predator`) phối màu tự động theo loài cho đủ **24 loài cá** (cache 1 lần trên offscreen canvas, chuyển loài cùng dáng tốn 0 KB mạng!)
+  - 5 model Boss riêng biệt cho *Siêu khó* (`boss_iron`, `boss_crimson`, `boss_frost`, `boss_thunder`, `boss_supreme`), uốn lượn mượt theo lưới 24 dải
 - **Tối ưu siêu mượt 60 FPS**:
-  - **Nén tài nguyên**: Giảm từ ~32 MB PNG xuống còn **~763 KB WebP** (nhẹ hơn ~97.6%)
-  - **Lazy loading**: Chỉ tải sprite của con cá đang chơi và tự động tải trước đúng 1 con kế tiếp khi trình duyệt rảnh
-  - **Viewport culling & `bgCache`**: Cắt bỏ vật thể/hiệu ứng ngoài khung hình, lưu nền bàn thớt + khăn bếp + gia vị vào offscreen cache để chỉ vẽ 1 lần mỗi frame
+  - **Giới hạn vết chém trên thớt tối đa 50 đường (FIFO)**: Chém tới đường 51 sẽ tự bỏ đường cũ nhất (đường 1) và giữ nguyên hiệu năng mượt mà
+  - **Lazy loading & viewport culling**: Chỉ tải đúng model của con cá đang chơi (~480 KB), tải trước đúng 1 model kế tiếp khi rảnh; cắt bỏ hiệu ứng ngoài khung hình & cache nền bàn thớt (`bgCache`)
 - **Map cổ điển gọn gàng (`1160×520`)**: Trở lại bố cục 1 màn hình rõ ràng (bỏ hẳn lia camera & minimap); nền thớt và background nhẹ mắt để tập trung hoàn toàn vào độ nét của cá
 - **Dùng vàng nâng cấp Kỹ Năng Hồi Dao** giúp giảm hồi dao & độ khựng khi chém liên tiếp (giá khởi điểm **1.000 xu**, mỗi cấp tăng **500 xu**: **1.000 → 1.500 → 2.000 → 2.500 → ...**)
 - **5 Đại Boss Siêu khó** (*Thiết Lân Long Ngư*, *Huyết Diễm Ma Ngư*, *Băng Hải Thiên Vương*, *U Minh Lôi Đế*, *Chí Tôn Vô Thượng*) với hào quang, tia năng lượng xoay quanh và bảng tên Boss riêng
