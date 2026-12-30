@@ -16,9 +16,10 @@ Game chém cá phản xạ trên bàn thớt gỗ lấy cảm hứng từ **Slic
 - **`M`**: Bật/tắt âm thanh
 
 ## Tính năng nổi bật
-- **6 model cá thật khác nhau + 5 Đại Boss *Siêu khó* (11 file WebP lossless tách nền, mỗi model ~354–496 KB, tổng ~5.01 MB)**:
-  - 6 dáng cá tự nhiên riêng biệt (`model_carp`, `model_salmon`, `model_betta`, `model_snapper`, `model_dragon`, `model_predator`) phối màu tự động theo loài cho đủ **24 loài cá** (cache 1 lần trên offscreen canvas, chuyển loài cùng dáng tốn 0 KB mạng!)
-  - 5 model Boss riêng biệt cho *Siêu khó* (`boss_iron`, `boss_crimson`, `boss_frost`, `boss_thunder`, `boss_supreme`), uốn lượn mượt theo lưới 24 dải
+- **Cá 3D WebGL uốn cong thật (không cần thư viện ngoài, tự fallback 2D nếu máy không hỗ trợ WebGL)**:
+  - Thân cá 3D có độ khối thật (~42×24 lưới thân + vây lưng, đuôi, vây ngực, vây bụng/hậu môn, mắt 3D bóng có đốm sáng, sừng 3D cho Boss) kết hợp ánh xạ **6 model cá thật + 5 Boss lossless WebP (`~354–496 KB`/model)** và tô bóng ướt wet PBR + vảy nổi 3D
+  - **Uốn cong sống lưng giữ nguyên chiều dài (arc-length)**: Chém gần đầu cá **uốn cong ngược đầu lên chữ J** né dao; chém gần đuôi cá **quẫy dựng đứng đuôi**; lăn trục lộ **lưng vằn & bụng trắng bóng**, **đổ bóng cong stencil mềm** trực tiếp lên thớt gỗ
+  - **Phản xạ sống động**: Cá thở phập phồng, rung vây ngực độc lập, tự ngẩng đầu/vểnh đuôi nhìn theo dao khi rình, và **đứng thẳng lên bằng đuôi nhảy Ragtime**
 - **Tối ưu siêu mượt 60 FPS**:
   - **Giới hạn vết chém trên thớt tối đa 50 đường (FIFO)**: Chém tới đường 51 sẽ tự bỏ đường cũ nhất (đường 1) và giữ nguyên hiệu năng mượt mà
   - **Lazy loading & viewport culling**: Chỉ tải đúng model của con cá đang chơi (~480 KB), tải trước đúng 1 model kế tiếp khi rảnh; cắt bỏ hiệu ứng ngoài khung hình & cache nền bàn thớt (`bgCache`)
